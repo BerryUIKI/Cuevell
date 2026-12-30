@@ -12,3 +12,7 @@ Source review only. Local api-cowbot revision 8db9aba, docs/API.md sections on p
 Image pricing uses distinct text input, image input, cached and output token rates per million. Plain token prices can be zero. Never infer a free image or a flat per-image cost. Account balance does not grant task authorization.
 
 Start with read-only discovery, then an explicitly authorized small manual generation and settlement comparison. Do not assume inference idempotency, an enforceable per-task ceiling or an available quote API. If correlation or maximum cost cannot be guaranteed, keep autonomous spending blocked and request gateway support. Third-party and local adapters remain independent.
+
+## Desktop catalog increment
+
+backend/app/core/cowbot_catalog.py provides a backend-only, read-only comparison. The live public model endpoint returned 70 parseable rows during verification. Authenticated visibility and errors were tested with mock HTTP only. Supply the trusted provider origin from backend settings and a protected key. Never accept an arbitrary destination from a project. Fetch fresh for each comparison. Missing or incomplete prices remain unknown. Published base rates are for display only and cannot authorize spend. UI integration, account sign-in, effective rates and settlement are outstanding.
