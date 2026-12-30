@@ -1,6 +1,6 @@
 # Desktop delivery roadmap
 
-Use [D01–D09](PRD.md) for product acceptance. [M0–M6](LEGACY_ROADMAP.md) and [M7–M12](ROADMAP_POST_V0_1.md) retain historical context only. Existing completion claims confer no release status.
+Use [D01–D09](PRD.md) for product acceptance. Prior plans are available in Git history. Existing completion claims confer no release status.
 
 | Order | Deliverable | Exit evidence |
 | --- | --- | --- |
@@ -9,6 +9,6 @@ Use [D01–D09](PRD.md) for product acceptance. [M0–M6](LEGACY_ROADMAP.md) and
 | 2 | Desktop Home, shared media and peer image modes | Pass D01–D07 with local and cloud evidence. Preserve the isolated launcher and engine management paths. |
 | 3 | Work and spending controls | Validate cross-project memory and recovery without paid calls first. Enable paid automation only after phase 1 evidence and D08–D09 budget and risk tests. |
 | 4 | Release qualification | Repeat all scenarios on clean Windows and existing installations. Check migration, security, cancellation, portable core CI and support matrix. Record blockers explicitly. |
-| Later | Omera selection handoff, richer templates, Web and new media | Review each separately. Resolve cloud sync policy before storing user projects remotely. |
+| Later | Omera selection handoff, richer templates, Web and new media | Review each separately. The first release stores creative data locally only. Any future sync requires separate approval. |
 
 First implementation issue: compare configured CowBot public model prices with the authenticated catalog using a read-only adapter. Test stale, missing and image-specific rates before any paid request. Keep direct user generation available independently of autonomous spending.

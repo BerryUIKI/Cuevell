@@ -23,7 +23,7 @@ Generate a contact sheet in Native, pick five outputs for Canvas, reference two 
 
 ## Distribution and business
 
-Ship Desktop first. The application is free. Revenue initially comes from metered API.COWBOT usage. No Pro tier is planned. Support a shared CowBot account for hosted services and third-party keys billed by their providers. Keep local use independent. Local storage is the working default pending a separate sync decision. Account linking never implies media upload. Hosted Web is later.
+Ship Desktop first. The application is free. Revenue initially comes from metered API.COWBOT usage. No Pro tier is planned. Recommend API.COWBOT by default. Allow users to bring their own third-party API key (BYOK) and pay that provider directly. Local creation and BYOK require no CowBot login. The shared CowBot account handles only identity, API access and billing. Store all creative data locally at launch with no cloud sync. Remote inference sends only authorized inputs to the selected provider. Hosted Web is later.
 
 ## Naming brief
 

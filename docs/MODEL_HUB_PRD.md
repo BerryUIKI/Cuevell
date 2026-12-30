@@ -4,7 +4,7 @@ Date: 2026-10-03
 Status: Approved Architecture Specification  
 Target Version: v0.2.0  
 Authors: Berry AI Studio Core Engineering Team  
-Governing Documents: [`docs/PRODUCT_VISION.md`](PRODUCT_VISION.md), [`docs/PRD.md`](PRD.md), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/ROADMAP_POST_V0_1.md`](ROADMAP_POST_V0_1.md), [`docs/LAUNCHER_HUB_PRD.md`](LAUNCHER_HUB_PRD.md).
+Governing Documents: [`docs/PRODUCT_VISION.md`](PRODUCT_VISION.md), [`docs/PRD.md`](PRD.md), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/ROADMAP.md`](ROADMAP.md), [`docs/LAUNCHER_HUB_PRD.md`](LAUNCHER_HUB_PRD.md).
 
 ---
 

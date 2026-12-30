@@ -80,6 +80,8 @@ Test DAG cycles, binding changes, actual upstream output changes, mask/model cha
 
 ## Storage and Credentials
 
+Keep all workspace content, including Work memory and task checkpoints, on device at launch. Do not sync content on account changes. Keep CowBot identity, API access and billing separate from local ownership. Route BYOK directly to the chosen provider without forwarding its credentials to CowBot. Disclose remote input transfers before dispatch.
+
 Use a small local database (SQLite is the implementation default) plus managed asset files. Keep project documents versioned, writes atomic, and filesystem/database reconciliation recoverable. Download generated remote media while it is available; external user imports may remain referenced with missing-file recovery.
 
 Use OS-protected credentials behind a platform abstraction; do not create a plaintext fallback silently. Secrets remain backend-side and must be redacted from diagnostics. Bind the local backend to loopback by default and restrict CORS/origins; use session authorization for sensitive local operations.

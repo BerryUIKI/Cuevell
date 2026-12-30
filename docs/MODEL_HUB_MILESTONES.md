@@ -3,7 +3,7 @@
 Date: 2026-10-03  
 Status: Approved Implementation Plan  
 Parent PRD: [`docs/MODEL_HUB_PRD.md`](MODEL_HUB_PRD.md)  
-Governing Documents: [`docs/ROADMAP_POST_V0_1.md`](ROADMAP_POST_V0_1.md), [`docs/MODEL_HUB_UI_SPEC.md`](MODEL_HUB_UI_SPEC.md), [`docs/MODEL_HUB_API_SPEC.md`](MODEL_HUB_API_SPEC.md).
+Governing Documents: [`docs/ROADMAP.md`](ROADMAP.md), [`docs/MODEL_HUB_UI_SPEC.md`](MODEL_HUB_UI_SPEC.md), [`docs/MODEL_HUB_API_SPEC.md`](MODEL_HUB_API_SPEC.md).
 
 ---
 
