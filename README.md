@@ -2,10 +2,9 @@
 
 # Berry AI Studio
 
-**A creative workspace where the image workflow needs no node wiring.**
+**An AI-native creative workspace for experienced creators.**
 
-Place an image, select it, and act. Generation, inpainting, upscaling and
-export stay one click away, whether they run on your GPU or in the cloud.
+Our [Desktop roadmap](docs/ROADMAP.md) brings Chat, direct model controls and Canvas together with shared media and a dedicated Global Agent workspace. See the [product review](docs/PRODUCT_DISCOVERY.md) for planned capabilities.
 
 [![CI](https://github.com/BerryUIKI/AI-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/BerryUIKI/AI-Studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
