@@ -1,6 +1,8 @@
+> Historical M7–M12 proposals. [Desktop roadmap](ROADMAP.md) governs priorities.
+
 # Berry AI Studio Post-v0.1 Implementation Roadmap (M7–M12)
 
-**Status**: Active Engineering Roadmap  
+**Status**: Historical proposal
 **Target Git Branch**: `dev`  
 **Governing Documents**: [`docs/PRODUCT_VISION.md`](PRODUCT_VISION.md), [`docs/PRD.md`](PRD.md), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/ROADMAP.md`](ROADMAP.md), [`docs/ACCEPTANCE_DOSSIER.md`](ACCEPTANCE_DOSSIER.md).
 
