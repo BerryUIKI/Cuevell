@@ -28,3 +28,5 @@ Ship Desktop first. The application is free. Revenue initially comes from metere
 ## Naming brief
 
 Choose an independent name for a creator who directs work and also edits it manually. Audience overlap with Omera does not dictate naming. Compare [Lovart](https://www.lovart.ai/) for delegated design, [Krea](https://www.krea.ai/) for direct image tools and [Recraft](https://www.recraft.ai/) for a studio spanning multiple design tasks. Test candidates for spoken recall, search distinction and relevance beyond images. Check collisions, domains and trademarks before adoption. Keep existing identifiers until a separate migration is approved.
+
+See the [competitive review](COMPETITIVE_REVIEW.md) and [independent brand shortlist](BRAND_SHORTLIST.md) for research and proposed validation.
