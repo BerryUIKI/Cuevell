@@ -1,4 +1,4 @@
-# Berry AI Studio Target Architecture
+# Cuevell Target Architecture
 
 Target design for the Desktop release. Existing runtime details below require verification.
 Product authority: [Vision](PRODUCT_VISION.md) and [PRD](PRD.md).
@@ -7,7 +7,7 @@ Product authority: [Vision](PRODUCT_VISION.md) and [PRD](PRD.md).
 
 Retain the existing React/TypeScript, Zustand, Tailwind and FastAPI foundation where useful. Refactor incrementally rather than rewriting the prototype indiscriminately.
 
-The Rust launcher owns Berry application bootstrap and presents the environment manager. The creative UI exposes Chat, Native, Canvas and an independent Work space. The backend remains authoritative for projects, assets, model inventory, execution, secrets and managed-engine installation/runtime supervision. The launcher calls these services through a versioned local interface after bootstrap; engine and model logic must not be duplicated in Rust. Local engines and cloud providers are optional adapters. The core starts without GPU packages.
+The Rust launcher owns Cuevell application bootstrap and presents the environment manager. The creative UI exposes Chat, Native, Canvas and an independent Work space. The backend remains authoritative for projects, assets, model inventory, execution, secrets and managed-engine installation/runtime supervision. The launcher calls these services through a versioned local interface after bootstrap; engine and model logic must not be duplicated in Rust. Local engines and cloud providers are optional adapters. The core starts without GPU packages.
 
 API-first means a complete cloud-only path remains available. It does not diminish the approved NVIDIA/local installation experience.
 
@@ -23,7 +23,7 @@ Persist Work briefs, scoped memory references, child dependencies, checkpoints a
 
 | Component | Responsibility |
 | --- | --- |
-| Rust launcher/manager | Berry startup, readiness, model inventory presentation, managed engine controls and update orchestration |
+| Rust launcher/manager | Cuevell startup, readiness, model inventory presentation, managed engine controls and update orchestration |
 | Creative workspace | Peer modes, explicit media placement, selection actions and status |
 | Project service | Versioned project documents, layout, history and recovery |
 | Asset service | Managed files, content hashes, metadata and export |
@@ -95,7 +95,7 @@ Separate managed ComfyUI and WebUI environments. No global pip installs or fallb
 An installation manifest records engine version, environment, paths and completion state. Stage downloads/setup, report progress, and recover safely from interruption. Verify managed process identity before termination; never treat an arbitrary PID as sufficient ownership proof.
 
 ### Launcher & Manager Architecture Boundary
-- **Ownership**: The Rust launcher (`berry.exe`) supervises Berry's backend process and acts as the desktop entry point. The backend supervises managed engines (ComfyUI and WebUI) through its lifecycle manager. External engines remain entirely unmutated.
+- **Ownership**: The Rust launcher (`berry.exe`) supervises Cuevell's backend process and acts as the desktop entry point. The backend supervises managed engines (ComfyUI and WebUI) through its lifecycle manager. External engines remain entirely unmutated.
 - **Cross-Platform Separation**:
   - *Windows Adapters*: Win32 Named Mutex (`Global\BerryAIStudioLauncherMutex`) for single-instance enforcement and browser focus; process creation flag `CREATE_NO_WINDOW (0x08000000)` for headless backend process management; `cmd /c start` for workspace launching.
   - *Cross-Platform Core*: Standard TCP listener for readiness probing; HTTP client (`ureq`) interfacing with backend REST API; update and engine command routing.
@@ -112,7 +112,7 @@ An installation manifest records engine version, environment, paths and completi
 Platform adapters contain Windows-specific process flags and paths. Model directories may be shared only when engine configuration and compatibility permit. Preserve legacy engine locations and environment variables unless an explicit migration is implemented.
 
 ### Embedded LLM Runtime Architecture (`llama-server`)
-- **Engine Selection**: Berry AI Studio embeds `llama-server` from the [llama.cpp](https://github.com/ggml-org/llama.cpp) ecosystem rather than requiring an external Ollama daemon. This eliminates system service installations, system tray overhead, and environment variable mutations.
+- **Engine Selection**: Cuevell embeds `llama-server` from the [llama.cpp](https://github.com/ggml-org/llama.cpp) ecosystem rather than requiring an external Ollama daemon. This eliminates system service installations, system tray overhead, and environment variable mutations.
 - **Process Supervision**:
   - Binary path: `runtime/llama_server/llama-server.exe`.
   - Supervisor: `LlamaSupervisor` (located in `backend/app/runtime/llama_server/llama_supervisor.py`) owns process spawning, port discovery, health probing (`/health`), and graceful shutdown on application exit (`lifespan` handler).

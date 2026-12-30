@@ -1,4 +1,4 @@
-# Desktop delivery roadmap
+# Cuevell Desktop delivery roadmap
 
 Use [D01–D09](PRD.md) for product acceptance. Prior plans are available in Git history. Existing completion claims confer no release status.
 

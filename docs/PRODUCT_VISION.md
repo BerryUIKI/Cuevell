@@ -1,4 +1,4 @@
-# Berry AI Studio product vision
+# Cuevell product vision
 
 **An AI-native creative workspace for experienced AI creators.** Start with images on Desktop. Move from a brief to precise model control, visual editing and reusable deliverables without rebuilding context at each step.
 

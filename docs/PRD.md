@@ -1,4 +1,4 @@
-# Desktop image release requirements
+# Cuevell Desktop image release requirements
 
 [Discovery](PRODUCT_DISCOVERY.md) defines intent. D01–D09 govern Desktop release acceptance.
 
