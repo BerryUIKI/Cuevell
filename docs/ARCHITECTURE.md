@@ -1,22 +1,30 @@
 # Berry AI Studio Target Architecture
 
-Date: 2026-09-23. Status: implementation specification; not a description of completed code.
+Target design for the Desktop release. Existing runtime details below require verification.
 Product authority: [Vision](PRODUCT_VISION.md) and [PRD](PRD.md).
 
 ## Boundaries
 
 Retain the existing React/TypeScript, Zustand, Tailwind and FastAPI foundation where useful. Refactor incrementally rather than rewriting the prototype indiscriminately.
 
-The Rust launcher owns Berry application bootstrap and presents the environment manager. The creative UI manages a canvas and high-level actions. The backend remains authoritative for projects, assets, model inventory, execution, secrets and managed-engine installation/runtime supervision. The launcher calls these services through a versioned local interface after bootstrap; engine and model logic must not be duplicated in Rust. Local engines and cloud providers are optional adapters. The core starts without GPU packages.
+The Rust launcher owns Berry application bootstrap and presents the environment manager. The creative UI exposes Chat, Native, Canvas and an independent Work space. The backend remains authoritative for projects, assets, model inventory, execution, secrets and managed-engine installation/runtime supervision. The launcher calls these services through a versioned local interface after bootstrap; engine and model logic must not be duplicated in Rust. Local engines and cloud providers are optional adapters. The core starts without GPU packages.
 
 API-first means a complete cloud-only path remains available. It does not diminish the approved NVIDIA/local installation experience.
+
+## Shared operations
+
+Use the [workspace data model](CREATIVE_WORKSPACE.md). Migrate legacy file assets to media records with a reversible ID mapping. Preserve layouts, files and lineage. Never automatically promote every file to a curated asset.
+
+Chat, Native, Canvas and [Work](GLOBAL_AGENTS.md) submit typed creative operations with actor, workspace, optional project, source versions, action, parameters and explicit destinations. The Creative Engine checks access, creates immutable runs and records provenance. Separate placement and library actions from inference. The [Model Gateway](MODEL_GATEWAY.md) resolves capabilities and routes inference. Store protected account sessions separately from provider credentials.
+
+Persist Work briefs, scoped memory references, child dependencies, checkpoints and approval events outside individual inference jobs. Revalidate authorization before dispatch. On a cache miss enforce [spending controls](AGENT_BUDGET.md) before any paid Agent call. Correlate run, reservation and provider request IDs. Keep task metadata outside semantic cache identity unless it changes inputs.
 
 ## Components
 
 | Component | Responsibility |
 | --- | --- |
 | Rust launcher/manager | Berry startup, readiness, model inventory presentation, managed engine controls and update orchestration |
-| Creative workspace | Canvas objects, selection, contextual actions, parameters and status |
+| Creative workspace | Peer modes, explicit media placement, selection actions and status |
 | Project service | Versioned project documents, layout, history and recovery |
 | Asset service | Managed files, content hashes, metadata and export |
 | Model catalog | User roots, model identities, engine compatibility and dependencies |
@@ -32,8 +40,8 @@ Keep the five execution port types: string, image, audio, video, json. Canvas pr
 
 Use versioned Pydantic schemas and matching strict TypeScript contracts.
 
-- Project: schema version, ID, name, canvas objects, asset references and history references.
-- Asset: ID, media type, managed location or explicit external reference, content hash, dimensions and provenance.
+- Project: optional collection of workspace references with a versioned schema, ID and name.
+- Media item (legacy storage asset): ID, media type, managed location or explicit external reference, content hash, dimensions and provenance.
 - Model record: ID, file identity, locations, category, compatibility evidence and dependency status.
 - Engine connection: ID, kind, version, endpoint, ownership, runtime reference and readiness.
 - Template: ID/version, required engine capabilities, model/custom-node dependencies, parameters and input/output mappings.
