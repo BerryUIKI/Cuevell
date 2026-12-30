@@ -37,3 +37,19 @@ A targeted rerun with --lf --tb=short reproduced adapter errors and Windows Powe
 7. Reuse startup reconciliation in backend/app/main.py and backend/app/storage/task_store.py. Test crash after provider submission. Preserve outcome-unknown until settlement and verify no paid retry on restart.
 
 Outstanding checks include clean-machine installation, desktop-runtime, GPU execution, real provider billing and data migration. No user project database was migrated.
+
+## Verified Windows baseline after environment correction
+
+The initial 19 failures were environment-dependent. With uv run --with-requirements the parent resolved quickjs from an overlay outside sysconfig purelib. Replaying the worker interpreter with -I -S and only purelib raised ModuleNotFoundError. A dedicated virtual environment keeps QuickJS in the expected directory without expanding worker access.
+
+From backend in PowerShell, use a fresh environment and a process-scoped policy for the Windows packaging fixtures on a host permitting local scripts.
+
+~~~powershell
+uv venv --python 3.12 .pytest_cache/audit-env
+$py = '.pytest_cache/audit-env/Scripts/python.exe'
+uv pip install --python $py -r requirements.txt
+$env:PSExecutionPolicyPreference = 'RemoteSigned'
+& $py -m pytest -q -rs --tb=short
+~~~
+
+Python 3.12.11, Windows PowerShell child process reporting RemoteSigned. All 19 previously failing cases passed. Total before the catalog increment was 562 passed, one non-Windows permission test skipped and one Starlette deprecation warning. Backlog items 1 and 2 are closed for this environment. No application code, worker isolation or persistent host policy changes were required.
