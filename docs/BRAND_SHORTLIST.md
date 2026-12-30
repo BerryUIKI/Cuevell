@@ -23,3 +23,9 @@ Validate Cuevell before launch. Sample lockup: **Cuevell** / AI creative workspa
 ## Pre-launch validation
 
 Randomize names with English and Chinese speaking creators. Read each aloud once, ask them to type it, then show the name alone and ask what the product does. Check unaided recall the next day. Record misspellings and confusion with existing tools. If Cuevell repeatedly sends users to Cuevel, drop it. Review clearance and owner approval before renaming packages, data paths, repository or accounts.
+
+## Visual exploration 01
+
+[Identity board](assets/cuevell-concept.png) · [Desktop interaction study](cuevell-preview.html)
+
+Two folded planes form an open C. Test a single-color cut at 16, 24 and 32 pixels before committing to an icon. Use cobalt (#1236ED) for the primary action, charcoal (#121317) for navigation and off-white (#F7F7F5) behind artwork. Keep the Work entry separate from direct creation. The study uses illustrative costs and a selected reference. Switching views simulates an explicit handoff. This is a design proposal, not a shipped application or production logo.
