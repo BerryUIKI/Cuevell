@@ -46,7 +46,7 @@ export const ROUTE_IDS: RouteId[] = [
 export const PRIMARY_RAIL: Array<RouteId | 'divider'> = [
   'home', 'chat', 'native', 'canvas', 'work',
   'divider',
-  'media', 'templates', 'assets', 'project',
+  'media', 'assets', 'templates', 'project',
 ];
 
 export interface RouteMeta {

@@ -266,10 +266,6 @@ export function HomeComposer({ onOpenCustomize: _onOpenCustomize }: { onOpenCust
           >
             {RATIOS.map((value) => <option key={value} value={value}>{value}</option>)}
           </Select>
-          {modelOptions.length === 0 && (
-            <span className="hidden truncate text-xs text-secondary lg:inline">{ui('ui_composer_model_none')}</span>
-          )}
-
           <span className="ml-auto hidden items-center gap-2 text-xs text-secondary sm:flex">
             <button type="button" onClick={() => setAttachOpen(true)} className="cv-focus-ring rounded-[6px] px-1 hover:text-text">
               {ui('ui_composer_hint_ref')}

@@ -4,9 +4,6 @@ import { PRIMARY_RAIL, ROUTE_META, type RouteId } from '../../router/routes';
 import { go } from '../../router/router';
 import { cn } from '../../utils/cn';
 
-/** Collapsible feature entry points kept from the previous rail. */
-const ENGINE_SHORTCUTS: RouteId[] = ['launcher', 'models'];
-
 /**
  * Collapsible global navigation. Collapsed: 64px icon rail matching the Home
  * study. Expanded: labelled list with the same order. Active item uses the
@@ -58,8 +55,6 @@ export function NavRail() {
     >
       <ul className={cn('flex flex-col gap-1.5', isCollapsed ? 'items-center' : 'w-full')}>
         {PRIMARY_RAIL.map((entry) => (entry === 'divider' ? renderDivider('divider') : renderItem(entry)))}
-        {renderDivider('divider-engines')}
-        {ENGINE_SHORTCUTS.map((route) => renderItem(route))}
       </ul>
 
       <div className={cn('mt-auto flex', isCollapsed ? 'justify-center' : 'w-full')}>

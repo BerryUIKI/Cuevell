@@ -12,7 +12,7 @@ import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Field';
-import { SegmentedControl, Switch } from '../ui/Segmented';
+import { Switch } from '../ui/Segmented';
 import { ThemeChoice } from '../shell/themeControls';
 import { HomeComposer } from './HomeComposer';
 import { cn } from '../../utils/cn';
@@ -169,7 +169,7 @@ export function HomeView() {
   };
 
   return (
-    <div className={cn('mx-auto flex w-full max-w-[1460px] flex-col px-6 py-8 md:px-10 lg:px-16', compact && '[--home-gap:12px]')}>
+    <div className={cn('cv-home-root mx-auto flex w-full max-w-[1460px] flex-col px-6 py-8 md:px-10 lg:px-16', compact && 'compact')}>
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-[34px] font-[730] leading-tight tracking-[-0.05em] text-text">{ui('ui_home_title')}</h1>
         <Button
@@ -192,7 +192,7 @@ export function HomeView() {
               key={mode.route}
               type="button"
               onClick={() => go(mode.route)}
-              className="cv-focus-ring group flex items-center gap-[15px] rounded-card border border-line bg-panel px-5 py-[23px] text-left transition-all duration-base hover:-translate-y-0.5 hover:border-focus hover:bg-bg hover:text-focus motion-reduce:hover:translate-y-0"
+              className="cv-focus-ring group flex items-center gap-[15px] rounded-card border border-line bg-panel px-5 py-[23px] text-left transition-all duration-base hover:-translate-y-0.5 hover:border-focus hover:bg-bg hover:text-focus motion-reduce:hover:translate-y-0 [.compact_&]:gap-2 [.compact_&]:px-3 [.compact_&]:py-3"
             >
               <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-control bg-hover transition-colors duration-base group-hover:text-text">
                 <Icon className="h-[21px] w-[21px]" aria-hidden="true" strokeWidth={1.75} />
@@ -215,30 +215,47 @@ export function HomeView() {
       )}
 
       {/* Continue creating */}
-      <div className="mt-8 flex flex-wrap items-center gap-1.5">
-        <h2 className="mr-2 text-[21px] font-[590] tracking-[-0.035em] text-text">{ui('ui_home_continue')}</h2>
+      <div className="cv-home-recent-heading mt-8 flex flex-wrap items-center gap-1.5 [.compact_&]:mt-4">
+        <h2 className="mr-2.5 text-[21px] font-[590] tracking-[-0.035em] text-text">{ui('ui_home_continue')}</h2>
         <Select
           aria-label={ui('ui_home_filter_label')}
           value={filter}
           onChange={(event) => { setFilter(event.target.value as FilterType); setShowAll(false); }}
           wrapperClassName="mr-auto"
-          className="h-8 bg-bg text-[13px] text-secondary"
+          className="h-8 border-transparent bg-bg pl-2.5 pr-7 text-[13px] text-secondary"
         >
           {FILTER_ROWS.filter((row) => row.value === 'All' || availableTypes.has(row.value)).map((row) => (
             <option key={row.value} value={row.value}>{ui(row.labelKey as Parameters<typeof ui>[0])}</option>
           ))}
         </Select>
-        <SegmentedControl
-          ariaLabel={ui('ui_home_view_grid')}
-          value={view}
-          onChange={(next) => setView(next)}
-          options={[
-            { value: 'grid', icon: Grid2X2, ariaLabel: ui('ui_home_view_grid') },
-            { value: 'list', icon: List, ariaLabel: ui('ui_home_view_list') },
-          ]}
-        />
+        <div role="radiogroup" aria-label={ui('ui_home_view_grid')} className="flex items-center gap-0.5">
+          {([
+            { value: 'grid' as const, icon: Grid2X2, label: ui('ui_home_view_grid') },
+            { value: 'list' as const, icon: List, label: ui('ui_home_view_list') },
+          ]).map((option) => {
+            const OptionIcon = option.icon;
+            const active = view === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={option.label}
+                title={option.label}
+                onClick={() => setView(option.value)}
+                className={cn(
+                  'cv-focus-ring flex h-8 w-8 items-center justify-center rounded-[9px] text-secondary transition-colors duration-fast hover:bg-hover hover:text-text',
+                  active && 'bg-hover text-text',
+                )}
+              >
+                <OptionIcon className="h-[17px] w-[17px]" aria-hidden="true" strokeWidth={1.75} />
+              </button>
+            );
+          })}
+        </div>
         <Button variant="ghost" size="sm" onClick={() => setShowAll((value) => !value)} disabled={filtered.length <= 8} className="text-[13px] text-secondary hover:text-text">
-          {showAll ? ui('ui_home_show_less') : ui('ui_home_view_all')}
+          {showAll ? `${ui('ui_home_show_less')} ↑` : `${ui('ui_home_view_all')} →`}
         </Button>
       </div>
 
@@ -255,7 +272,7 @@ export function HomeView() {
             'mt-[14px]',
             view === 'list'
               ? 'grid grid-cols-1 gap-2'
-              : 'grid gap-x-[18px] gap-y-[22px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+              : 'cv-home-recent grid gap-x-[18px] gap-y-[22px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
           )}
         >
           {visibleItems.map((item) => {
@@ -273,13 +290,13 @@ export function HomeView() {
                     view === 'list' ? 'flex items-center gap-3.5 py-1.5' : 'p-0',
                   )}
                 >
-                  <Art
-                    imageUrl={item.imageUrl}
-                    alt={DECORATIVE}
-                    badge={item.progressLabel}
-                    rounded={view === 'list' ? 'list' : 'art'}
-                    className={view === 'list' ? 'w-[90px] shrink-0' : undefined}
-                  />
+                    <Art
+                      imageUrl={item.imageUrl}
+                      alt={DECORATIVE}
+                      badge={item.progressLabel}
+                      rounded={view === 'list' ? 'list' : 'art'}
+                      className={view === 'list' ? 'w-[90px] shrink-0' : 'cv-home-art'}
+                    />
                   <span className={cn('flex min-w-0 items-center gap-2', view === 'list' ? 'flex-1 pr-[44px]' : 'px-[3px] pt-2.5')}>
                     <Icon className="h-[17px] w-[17px] shrink-0 text-secondary" aria-hidden="true" strokeWidth={1.75} />
                     <strong className={cn('truncate text-[15px] font-[560] text-text', view === 'list' && 'text-[14px]')}>{item.title || ui('ui_home_task_prompt_fallback')}</strong>
@@ -362,7 +379,7 @@ export function HomeView() {
                     key={project.id}
                     type="button"
                     onClick={() => void openProject(project.id)}
-                    className="cv-focus-ring flex items-center gap-3 rounded-[16px] border border-line bg-panel p-4 text-left transition-colors duration-fast hover:border-focus hover:bg-bg"
+                    className="cv-focus-ring cv-home-project flex items-center gap-3 rounded-[16px] border border-line bg-panel p-4 text-left transition-colors duration-fast hover:border-focus hover:bg-bg"
                   >
                     <Art imageUrl={thumb} alt={DECORATIVE} variant="folder" rounded="folder" />
                     <span className="min-w-0">

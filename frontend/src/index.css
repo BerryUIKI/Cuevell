@@ -59,3 +59,22 @@ button, input, select, textarea, a, [data-no-drag] {
     outline-color: var(--focus);
   }
 }
+
+/* Home study density for large desktop windows (see design-system/home). */
+@media (min-width: 1200px) and (min-height: 950px) {
+  .cv-home-root {
+    padding-top: 26px;
+  }
+  .cv-home-recent-heading {
+    margin-top: 24px;
+  }
+  .cv-home-recent:not(.list) {
+    row-gap: 16px;
+  }
+  .cv-home-art {
+    aspect-ratio: 2.05;
+  }
+  .cv-home-project {
+    padding: 11px 16px;
+  }
+}
