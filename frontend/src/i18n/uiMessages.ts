@@ -1148,6 +1148,7 @@ export const UI_ENGLISH = {
   "ui_chat_attach_preview": "Reference {name}",
   "ui_chat_no_model": "No image model is available. Set up a cloud provider or start a local engine with a validated model in Settings.",
   "ui_chat_handoff_note_ratio": "Aspect ratio {ratio} from Home is not supported; using {fallback}.",
+  "ui_chat_model_unavailable": "The selection from Home is not available now; Auto will use the first available model.",
   "ui_chat_open_settings": "Open Settings",
   "ui_chat_generate_dispatch": "Generate",
   "ui_chat_plan_title_local": "Start generation",

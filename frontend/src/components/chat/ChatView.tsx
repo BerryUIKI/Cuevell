@@ -63,6 +63,8 @@ function useViewportWidth(): number {
 export function resolveHandoffModel(value: string, options: ChatModelOption[]): string {
   if (!value) return 'auto';
   if (options.some((option) => option.value === value)) return value;
+  // Home's local option value is `local::<filename>` without a connection id;
+  // map it to the connection-scoped value Chat resolves against.
   if (value.startsWith('local::')) {
     const name = value.slice('local::'.length);
     const local = options.find((option) => option.source === 'local' && option.model === name);
@@ -163,6 +165,15 @@ export function ChatView() {
     if (options.length === 0) {
       showNotice(ui('ui_chat_no_model'));
       return;
+    }
+    // Normalize the Home model value (`local::name`, or a stale choice) to a
+    // value Chat resolves against the live options before the snapshot is built.
+    const resolvedModel = resolveHandoffModel(conversation.settings.model, options);
+    if (resolvedModel !== conversation.settings.model) {
+      useChatStore.getState().setSettings(conversation.id, { model: resolvedModel });
+      if (conversation.settings.model !== 'auto' && resolvedModel === 'auto') {
+        showNotice(ui('ui_chat_model_unavailable'));
+      }
     }
     const snapshot = useChatStore.getState().previewRequest(conversation.id);
     if (!snapshot) return;

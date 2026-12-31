@@ -455,7 +455,33 @@ describe('ChatView composition flow', () => {
     expect(useChatStore.getState().conversations[0].settings.ratio).toBe('1:1');
   });
 
-  it('shows the interrupted state and never resubmits after reload', async () => {
+  it('maps a Home local:: model choice onto the running local engine and normalizes a stale explicit model to Auto', async () => {
+    stubBackend();
+    useCreationSetupStore.setState({ providers: [], models: [localModel], loading: false, error: null });
+    useEngineStore.setState({ instances: [localEngine], isLoading: false, hasLoaded: true, error: null });
+    const id = useChatStore.getState().createConversation({
+      title: 'Local handoff', draft: 'Sketch a lighthouse', settings: { model: 'local::sd15.safetensors' }, autoSubmit: true,
+    });
+    render(<ChatView />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Creation 01' })).toBeTruthy());
+    expect(useChatStore.getState().conversations.find((item) => item.id === id)?.messages[1].job?.request).toMatchObject({
+      connectionId: 'comfyui-managed', model: 'sd15.safetensors', source: 'local',
+    });
+    cleanup();
+    // Re-seed capabilities: the first render's refresh overwrote stores from the mock.
+    useCreationSetupStore.setState({ providers: [], models: [localModel], loading: false, error: null });
+    useEngineStore.setState({ instances: [localEngine], isLoading: false, hasLoaded: true, error: null });
+    // A stale explicit model has no matching option: it falls back to Auto with a notice.
+    const stale = useChatStore.getState().createConversation({
+      title: 'Stale handoff', draft: 'Another sketch', settings: { model: 'gone::model' }, autoSubmit: true,
+    });
+    stubBackend();
+    render(<ChatView />);
+    await waitFor(() => expect(screen.getAllByRole('status').some((node) => node.textContent?.includes('The selection from Home is not available now'))).toBe(true));
+    expect(useChatStore.getState().conversations.find((item) => item.id === stale)?.settings.model).toBe('auto');
+  });
+
+    it('shows the interrupted state and never resubmits after reload', async () => {
     const { calls } = stubBackend();
     const job = {
       id: 'job-left', status: 'running', stage: 'running',
