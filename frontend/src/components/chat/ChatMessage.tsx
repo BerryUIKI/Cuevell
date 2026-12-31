@@ -43,8 +43,8 @@ export function ChatMessageItem({ message, selected, actions }: ChatMessageProps
   const ui = useUiText();
   if (message.role === 'user') {
     return (
-      <div className="mt-4 flex flex-col items-end">
-        <div className="w-fit max-w-[82%] whitespace-pre-wrap rounded-[20px_20px_4px_20px] bg-hover px-[18px] py-[13px] text-[15px] leading-[1.5] text-text [overflow-wrap:anywhere]">
+      <div className="mt-4 flex flex-col items-end [@media(max-height:800px)]:mt-3">
+        <div className="w-fit max-w-[82%] whitespace-pre-wrap rounded-[20px_20px_4px_20px] bg-hover px-[18px] py-[13px] text-[15px] leading-[1.5] text-text [overflow-wrap:anywhere] [@media(max-height:800px)]:px-[13px] [@media(max-height:800px)]:py-[9px]">
           {message.references?.map((reference) => (
             <ReferencePreview key={reference.assetId} reference={reference} className="mb-2 ml-auto" />
           ))}
@@ -80,7 +80,7 @@ function AssistantTurn({ message, selected, actions, ui }: {
   const selectedIndex = selected?.messageId === message.id ? selected.resultIndex : (results.length > 0 ? 0 : null);
   if (!job && !message.content) return null;
   return (
-    <div className="mb-3.5 mt-[22px]">
+    <div className="mb-3.5 mt-[22px] [@media(max-height:800px)]:my-3">
       <div className="flex items-start gap-[11px] text-[15px] text-text">
         <BrandMark className="mt-0.5 h-[23px] w-auto shrink-0" label={DECORATIVE} />
         <div className="min-w-0 flex-1">

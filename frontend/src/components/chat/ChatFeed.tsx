@@ -29,7 +29,7 @@ export function ChatFeed({ conversation, selected, actions }: ChatFeedProps) {
 
   return (
     <div ref={feedRef} className="min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable_both-edges]">
-      <div className="mx-auto w-full max-w-[704px] px-[18px] pb-3 pt-6 max-[1024px]:pt-3">
+      <div className="mx-auto w-full max-w-[704px] px-[18px] pb-3 pt-6 max-[1024px]:pt-3 [@media(max-height:800px)]:max-w-[590px] [@media(max-height:800px)]:pt-3">
         {conversation.messages.length === 0 ? (
           <div className="pb-4 pt-[14vh] text-center">
             <h1 className="font-display text-[34px] font-[730] leading-tight tracking-[-0.05em] text-text">

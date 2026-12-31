@@ -85,7 +85,7 @@ export function ChatComposer({
         onDragLeave={(event) => { if (event.currentTarget.contains(event.relatedTarget as Node)) return; setDragOver(false); }}
         onDrop={(event) => { event.preventDefault(); setDragOver(false); pickFiles(event.dataTransfer.files); }}
         className={cn(
-          'mx-auto w-full max-w-[706px] rounded-dialog border bg-panel p-3 shadow-[0_6px_24px_rgba(0,0,0,0.05)] transition-colors duration-fast',
+          'mx-auto w-full max-w-[706px] rounded-dialog border bg-panel p-3 shadow-[0_6px_24px_rgba(0,0,0,0.05)] transition-colors duration-fast [@media(max-height:800px)]:p-2',
           dragOver ? 'border-focus' : 'border-line focus-within:border-focus',
         )}
       >

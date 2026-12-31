@@ -36,6 +36,11 @@ export function PlanReviewDialog({ snapshot, onConfirm, onClose }: PlanReviewDia
             ? ui('ui_chat_plan_upload_disclosure', { provider: snapshot.uploadDisclosure || snapshot.modelLabel })
             : ui('ui_chat_plan_local_disclosure')}
         </Row>
+        {snapshot.remote && snapshot.uploadDisclosure && (
+          <Row label={ui('ui_chat_plan_provider_disclosure')}>
+            <span className="text-secondary">{snapshot.uploadDisclosure}</span>
+          </Row>
+        )}
         <Row label={ui('ui_chat_plan_estimate')}><span className="text-secondary">{ui('ui_chat_plan_estimate_unavailable')}</span></Row>
         <Row label={ui('ui_chat_plan_duration')}><span className="text-secondary">{ui('ui_chat_plan_duration_unavailable')}</span></Row>
       </dl>
