@@ -69,12 +69,14 @@ SENSITIVE_PREFIXES = (
     "/api/v1/updates/",
     "/api/v1/custom-providers",
     "/api/v1/projects",
+    "/api/v1/cowbot/account",
 )
 
 # GETs under these prefixes still touch secrets and require a token.
 TOKEN_REQUIRED_GET_PREFIXES = (
     "/api/v1/cloud/credentials",
     "/api/v1/agent/llm/config",
+    "/api/v1/cowbot/account",
 )
 
 # Token delivery itself must stay reachable without a token.
