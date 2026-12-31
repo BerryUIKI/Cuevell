@@ -27,6 +27,8 @@ from app.core.task_control import TaskControlService
 from app.core.asset_service import AssetService
 from app.api.custom_providers import router as custom_providers_router
 from app.api.cowbot_account import router as cowbot_account_router
+from app.api.workspace import router as workspace_router
+from app.storage.workspace_store import workspace_store
 from app.core.engine_service import EngineService
 from app.core.workflow_service import WorkflowExecutionService, WorkflowPlanError
 from app.api.creative import create_creative_router
@@ -171,7 +173,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "authenticate lifecycle requests until the session token can be published."
         )
     await task_store.reconcile_interrupted()
-    
+    try:
+        await workspace_store.reconcile_interrupted()
+    except Exception as e:
+        logger.warning(f"Failed to reconcile local workspace generations on startup: {e}")
+
     # Startup reconciliation: reconcile orphan cache entries whose assets are missing
     try:
         await cache_store.reconcile_orphan_references_async()
@@ -1046,6 +1052,7 @@ async def delete_cloud_credential(provider_id: str) -> dict[str, bool]:
 
 app.include_router(custom_providers_router)
 app.include_router(cowbot_account_router)
+app.include_router(workspace_router)
 
 
 # ---------------------------------------------------------------------------

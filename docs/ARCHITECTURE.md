@@ -13,7 +13,7 @@ API-first means a complete cloud-only path remains available. It does not dimini
 
 ## Shared operations
 
-Use the [workspace data model](CREATIVE_WORKSPACE.md). Migrate legacy file assets to media records with a reversible ID mapping. Preserve layouts, files and lineage. Never automatically promote every file to a curated asset.
+Use the [workspace data model](CREATIVE_WORKSPACE.md). Migrate legacy file assets to media records with a reversible ID mapping. Preserve layouts, files and lineage. Never automatically promote every file to a curated asset. The implemented local data layer is described in [LOCAL_WORKSPACE_ARCHITECTURE.md](LOCAL_WORKSPACE_ARCHITECTURE.md) with its [local API contract](LOCAL_WORKSPACE_API.md).
 
 Chat, Native, Canvas and [Work](GLOBAL_AGENTS.md) submit typed creative operations with actor, workspace, optional project, source versions, action, parameters and explicit destinations. The Creative Engine checks access, creates immutable runs and records provenance. Separate placement and library actions from inference. The [Model Gateway](MODEL_GATEWAY.md) resolves capabilities and routes inference. Store protected account sessions separately from provider credentials.
 

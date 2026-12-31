@@ -69,6 +69,7 @@ SENSITIVE_PREFIXES = (
     "/api/v1/updates/",
     "/api/v1/custom-providers",
     "/api/v1/projects",
+    "/api/v1/workspace",
     "/api/v1/cowbot/account",
 )
 

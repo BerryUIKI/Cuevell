@@ -152,6 +152,30 @@ class AssetStore:
         )
         await conn.commit()
 
+        # Mirror the record into the unified workspace media table when the
+        # additive v6 mapping exists. Best effort: legacy behavior is unaffected.
+        try:
+            from app.storage.workspace_store import WorkspaceStore
+
+            await WorkspaceStore(manager=self.manager, asset_store=self).capture_legacy_asset(
+                legacy_id=asset_id,
+                content_hash=content_hash,
+                filename=filename,
+                file_path=rel_path,
+                media_type=media_type,
+                mime_type=media_metadata.get("mime_type"),
+                extension=media_metadata.get("extension"),
+                is_animated=bool(media_metadata.get("is_animated")),
+                codec=media_metadata.get("codec"),
+                byte_size=byte_size,
+                width=width,
+                height=height,
+                project_id=project_id,
+                created_at=now,
+            )
+        except Exception:
+            pass
+
         return AssetRecord(
             **media_metadata,
             id=asset_id,
