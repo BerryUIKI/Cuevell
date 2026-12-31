@@ -6,9 +6,8 @@ import { useProjectStore } from '../stores/useProjectStore';
 import { useEngineStore } from '../stores/useEngineStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import type { Project } from '../types/project';
-import type { TitlebarProps } from '../components/titlebar/Titlebar';
 
-vi.mock('../components/titlebar/Titlebar', () => ({ Titlebar: (props: TitlebarProps) => <button onClick={props.onCloseRequested}>Close Berry</button> }));
+vi.mock('../components/shell/AppHeader', () => ({ AppHeader: (props: { onCloseRequested?: () => void }) => <button onClick={props.onCloseRequested}>Close Berry</button> }));
 vi.mock('../components/canvas/FlowCanvas', () => ({ FlowCanvas: () => null }));
 const project: Project = { revision: 1, id: 'close-project', name: 'Keep my edits', version: 1,
   created_at: '2026-10-19T00:00:00Z', updated_at: '2026-10-19T00:00:00Z',

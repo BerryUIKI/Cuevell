@@ -42,6 +42,8 @@ interface SettingsViewProps {
   initialProviderKind?: ProviderKind;
   onOpenEnvironmentManager?: () => void;
   onReturnToCanvas?: () => void;
+  /** Open the relocated Engine hub (engines or model inventory tab). */
+  onOpenEngineHub?: (tab: 'engines' | 'models') => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -49,6 +51,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   initialProviderKind = 'llm',
   onOpenEnvironmentManager,
   onReturnToCanvas,
+  onOpenEngineHub,
 }) => {
   const ui = useUiText();
   const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection);
@@ -561,14 +564,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <p className="text-[11px] text-slate-400 mt-1">
                     {ui("ui_manage_isolated_engine_virtualenvs_model_search_roots_and")}</p>
                 </div>
-                {onOpenEnvironmentManager && (
-                  <button
-                    onClick={onOpenEnvironmentManager}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white rounded-xl shadow-md shadow-indigo-600/20 transition-all shrink-0 ml-4"
-                  >
-                    {t('engines_btn', currentLang)}
-                  </button>
-                )}
+                <div className="flex shrink-0 items-center gap-2 ml-4">
+                  {onOpenEnvironmentManager && (
+                    <button
+                      onClick={onOpenEnvironmentManager}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white rounded-xl shadow-md shadow-indigo-600/20 transition-all"
+                    >
+                      {t('engines_btn', currentLang)}
+                    </button>
+                  )}
+                  {onOpenEngineHub && (
+                    <button
+                      onClick={() => onOpenEngineHub('engines')}
+                      className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition-colors"
+                    >
+                      {ui('ui_engine_hub_open')}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
