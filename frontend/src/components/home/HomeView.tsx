@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Ellipsis, Folder, Grid2X2, List, MessageCircle, Pin, Plus, SlidersHorizontal, PanelsTopLeft, X } from 'lucide-react';
+import { ArrowUpRight, Ellipsis, Folder, Grid2X2, List, Layers, MessageCircle, Pin, Plus, SlidersHorizontal, PanelsTopLeft, X } from 'lucide-react';
 import { useUiText } from '../../i18n/useUiText';
 import { useShallow } from 'zustand/react/shallow';
 import { useWorkspaceStore, recentProjects, recentTasks, type RecentItem } from './workspaceData';
@@ -23,11 +23,11 @@ type FilterType = 'All' | 'Chat' | 'Native' | 'Canvas' | 'Work' | 'Project';
 /** Decorative previews are named by their card button. */
 const DECORATIVE = '';
 
-const MODES: Array<{ route: 'chat' | 'native' | 'canvas'; titleKey: 'ui_route_chat' | 'ui_route_native' | 'ui_route_canvas'; descKey: 'ui_home_mode_chat' | 'ui_home_mode_native' | 'ui_home_mode_canvas'; icon: typeof MessageCircle }> = [
+const MODES = [
   { route: 'chat', titleKey: 'ui_route_chat', descKey: 'ui_home_mode_chat', icon: MessageCircle },
-  { route: 'native', titleKey: 'ui_route_native', descKey: 'ui_home_mode_native', icon: SlidersHorizontal },
   { route: 'canvas', titleKey: 'ui_route_canvas', descKey: 'ui_home_mode_canvas', icon: PanelsTopLeft },
-];
+  { route: 'work', titleKey: 'ui_route_work', descKey: 'ui_home_mode_agent', icon: Layers },
+] as const;
 
 const FILTER_ROWS: Array<{ value: FilterType; labelKey: string }> = [
   { value: 'All', labelKey: 'ui_home_filter_all' },
@@ -42,6 +42,7 @@ function typeIcon(type: RecentItem['type']) {
   switch (type) {
     case 'Chat': return MessageCircle;
     case 'Native': return SlidersHorizontal;
+    case 'Work': return Layers;
     case 'Canvas': return PanelsTopLeft;
     case 'Project': return Folder;
     default: return SlidersHorizontal;
