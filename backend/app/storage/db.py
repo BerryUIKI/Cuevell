@@ -171,6 +171,9 @@ class DatabaseManager:
 
         await conn.execute("PRAGMA user_version = 5;")
         await conn.commit()
+        from app.storage.workspace_migrations import migrate_workspace_schema
+
+        await migrate_workspace_schema(conn)
 
 
 # Global database manager instance
