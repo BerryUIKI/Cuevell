@@ -433,10 +433,13 @@ describe('ChatView composition flow', () => {
     render(<HomeComposer />);
     const textarea = screen.getByRole('textbox', { name: 'Creative brief' });
     fireEvent.change(textarea, { target: { value: 'Sunlit courtyard with plaster arch' } });
+    fireEvent.change(screen.getByLabelText('Aspect ratio'), { target: { value: '3:2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send brief to Chat' }));
     const state = useChatStore.getState();
     expect(state.conversations).toHaveLength(1);
     expect(state.conversations[0]).toMatchObject({ title: 'Sunlit courtyard with plaster arch', draft: 'Sunlit courtyard with plaster arch' });
+    expect(state.conversations[0].settings.ratio).toBe('1:1');
+    expect(state.conversations[0].draftNotice).toBe('Aspect ratio 3:2 from Home is not supported; using 1:1.');
     expect(state.pendingAutoSubmit).toBe(state.conversations[0].id);
     expect(useTabStore.getState().tabs.some((tab) => tab.route === 'chat' && tab.title === 'Sunlit courtyard with plaster arch')).toBe(true);
     // Render the Chat view that receives the handoff: the remote request waits for plan review.
