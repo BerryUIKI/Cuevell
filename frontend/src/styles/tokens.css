@@ -1,0 +1,130 @@
+/*
+ * Cuevell Desktop design tokens.
+ * Values follow Cuevell Brand Identity tokens.css and the approved Desktop
+ * studies (design-system/home, chat, native). Fonts are vendored under
+ * src/assets/fonts with their OFL notices.
+ */
+@font-face {
+  font-family: Manrope;
+  src: url('../assets/fonts/manrope.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Geist;
+  src: url('../assets/fonts/geist.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../assets/fonts/geistmono.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* Brand */
+  --blue: #0038ff;
+  --deep: #08086b;
+  --ink: #111111;
+  --white: #ffffff;
+
+  /* Typography */
+  --font-display: Manrope, system-ui, sans-serif;
+  --font-ui: Geist, system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --font-data: 'Geist Mono', ui-monospace, monospace;
+
+  /* Light theme (default) */
+  --bg: #fafafa;
+  --panel: #ffffff;
+  --text: #141414;
+  --secondary: #666666;
+  --line: #dedede;
+  --focus: #0038ff;
+  --hover: #efeff1;
+  --nav-active: #eaf0ff;
+  --on-accent: #ffffff;
+  --accent: #0038ff;
+  --accent-hover: #002fd6;
+  --success: #1f8a5f;
+  --warning: #9a6200;
+  --danger: #c0362c;
+  --overlay: rgba(0, 0, 0, 0.32);
+  --shadow-composer: 0 10px 40px rgba(0, 0, 0, 0.13), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06);
+  --scrim-thumb: rgba(22, 22, 22, 0.81);
+
+  /* Geometry */
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-dialog: 24px;
+  --header-height: 48px;
+  --footer-height: 28px;
+  --rail-width: 64px;
+  --rail-expanded-width: 208px;
+  --sidebar-width: 230px;
+
+  /* Motion */
+  --motion-fast: 100ms;
+  --motion-base: 150ms;
+  --motion-slow: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: light;
+}
+
+/* Dark palette: applies when the explicit app theme is dark. */
+html[data-theme='dark'] {
+  --bg: #111111;
+  --panel: #191919;
+  --text: #fafafa;
+  --secondary: #aaaaaa;
+  --line: #333333;
+  --focus: #86a3ff;
+  --hover: #303033;
+  --nav-active: #242e49;
+  --on-accent: #ffffff;
+  --accent: #0038ff;
+  --accent-hover: #1a4fff;
+  --success: #30ad7d;
+  --warning: #e0a030;
+  --danger: #f07068;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --shadow-composer: 0 10px 40px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --scrim-thumb: rgba(22, 22, 22, 0.81);
+  color-scheme: dark;
+}
+
+/* System-following theme: no explicit attribute; follow the OS live. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']):not([data-theme='dark']) {
+    --bg: #111111;
+    --panel: #191919;
+    --text: #fafafa;
+    --secondary: #aaaaaa;
+    --line: #333333;
+    --focus: #86a3ff;
+    --hover: #303033;
+    --nav-active: #242e49;
+    --on-accent: #ffffff;
+    --accent: #0038ff;
+    --accent-hover: #1a4fff;
+    --success: #30ad7d;
+    --warning: #e0a030;
+    --danger: #f07068;
+    --overlay: rgba(0, 0, 0, 0.55);
+    --shadow-composer: 0 10px 40px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}

@@ -1,4 +1,6 @@
 @import '@xyflow/react/dist/style.css';
+@import './styles/tokens.css';
+@import './styles/legacy-theme.css';
 
 @tailwind base;
 @tailwind components;
@@ -15,7 +17,13 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom sleek dark scrollbars */
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Cuevell scrollbars, themed through the surface tokens. */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -24,11 +32,11 @@ html, body, #root {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: color-mix(in srgb, var(--secondary) 34%, transparent);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: color-mix(in srgb, var(--secondary) 52%, transparent);
 }
 
 /* Tauri window drag rules */
@@ -38,4 +46,35 @@ html, body, #root {
 
 button, input, select, textarea, a, [data-no-drag] {
   app-region: no-drag;
+}
+
+@layer components {
+  /* Keyboard focus for Cuevell shell controls: a visible focus ring paired with
+     the selection indicator each control already renders. */
+  .cv-focus-ring {
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+  }
+  .cv-focus-ring:focus-visible {
+    outline-color: var(--focus);
+  }
+}
+
+/* Home study density for large desktop windows (see design-system/home). */
+@media (min-width: 1200px) and (min-height: 950px) {
+  .cv-home-root {
+    padding-top: 26px;
+  }
+  .cv-home-recent-heading {
+    margin-top: 24px;
+  }
+  .cv-home-recent:not(.list) {
+    row-gap: 16px;
+  }
+  .cv-home-art {
+    aspect-ratio: 2.05;
+  }
+  .cv-home-project {
+    padding: 11px 16px;
+  }
 }
