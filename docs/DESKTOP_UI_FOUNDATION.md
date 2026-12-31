@@ -340,3 +340,31 @@ token-based equivalents using CSS variables:
 Canvas interaction redesign; Work / Global Agent implementation; account auth backend;
 billing/inference; final Chat and Native implementation. Final Chat/Native routes host
 existing capabilities and are improved in later phases.
+
+## 5. Delivery status (Phase 1)
+
+Implemented on `feat/desktop-ui-foundation` in small commits:
+
+| Area | Deliverable |
+| --- | --- |
+| Audit & plan | This document (`docs/DESKTOP_UI_FOUNDATION.md`). |
+| Tokens & themes | `frontend/src/styles/tokens.css` (light/dark/system via `data-theme` + `data-resolved-theme`, brand fonts, radii 12/20/24, motion 100–150–220 ms), `frontend/src/theme/theme.ts` (persisted `cuevell.theme`, OS `prefers-color-scheme` listener, footer cycle), Tailwind colour/font/radius tokens in `tailwind.config.js`. |
+| Components | `Button`, `Input`/`TextArea`/`Select`/`Field`, `Modal` (focus trap, Escape, stacking), `Card`/`StatusDot`, `Badge`/`Kbd`, `SegmentedControl`/`Switch`, `Thumbnail`, `BrandMark`, `ContextualSidebar`, `ThemeChoice`. |
+| Shell | 48px `AppHeader` with pinned Home tab, workspace tabs, `+` new tab, Search (Ctrl K) and Tasks; collapsible 64/208px `NavRail` in study order; 28px `StatusBar` with theme cycle; Search, Tasks and New Tab dialogs; `CanvasToolbar` for canvas-local actions; `EngineHubView` relocating the existing Launcher/Model/Connected Engine views under Settings. |
+| Routing | Dependency-free hash router (`frontend/src/router/`): `#/home`, `#/chat`, `#/native`, `#/canvas`, `#/work`, `#/media`, `#/assets`, `#/templates`, `#/project`, `#/settings`, `#/engines`, `#/models`, `#/comfyui`, `#/webui`; unknown/empty hashes normalize to Home; back/forward and reload preserved. |
+| Home | `HomeView` using real `/api/v1/projects`, `/api/v1/tasks/history`, `/api/v1/assets`, `/api/v1/creative/upload`, `/api/v1/agent/chat`: mode cards, filter, grid/list, pin/hide/restore (local preferences only), Projects + New project, Customize Home dialog, fixed 780px `HomeComposer` (`@` reference, `/` commands, paste/drop upload, model/ratio, Enter → Chat tab). No mock records. Discover stays hidden until a real data source exists. |
+| Legacy theme bridge | Generated `frontend/src/styles/legacy-theme.css` (`node scripts/generate-legacy-theme.mjs`) remaps legacy Tailwind palette utilities to tokens in light mode; dark keeps original values. |
+| Tests | Theme, router, shell stores, Home view, composer, shell components, route views, Settings engine-hub entry. Suite: 69 files / 361 tests passing; typecheck, lint and production build clean. |
+| Visual checks | Playwright captures at 1440×1000 of Home light/dark/customize and every primary route in light/dark against mocked APIs; compared with `design-system/home/light.png` & `dark.png`. |
+
+### Known gaps / follow-ups
+
+- Discover section has no backend data source; it is hidden and the Customize toggle is
+  stored but not rendered (no mock content).
+- Curated Assets and Templates have no registries yet (honest empty states).
+- Work (Global Agents) is a planned placeholder.
+- Chat and Native phase-1 views host the existing agent/creative controls; the approved
+  final Chat and Native prototypes are later phases.
+- Settings and other legacy views use the theme bridge; migrating them individually to
+  the new primitives is a follow-up.
+- No PR was merged; review is required before merging `feat/desktop-ui-foundation`.
