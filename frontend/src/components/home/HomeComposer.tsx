@@ -7,6 +7,8 @@ import { useProjectStore } from '../../stores/useProjectStore';
 import { useTabStore } from '../../stores/useTabStore';
 import { go } from '../../router/router';
 import { assetContentUrl, listWorkspaceAssets, uploadReference, type WorkspaceAsset } from '../../api/workspace';
+import { useChatStore } from '../../stores/useChatStore';
+import { CHAT_RATIOS, type ChatRatio } from '../../chat/types';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Field';
 import { Modal } from '../ui/Modal';
@@ -34,14 +36,39 @@ const RATIOS = ['1:1', '3:2', '16:9', '9:16'];
 /** Decorative thumbnail; the chip label names the reference. */
 const DECORATIVE = '';
 
+/** Map a Home ratio to a documented Chat ratio, with a notice when it changed. */
+function chatRatioFor(ratio: string): { ratio: ChatRatio; notice: string | null } {
+  if ((CHAT_RATIOS as readonly string[]).includes(ratio)) return { ratio: ratio as ChatRatio, notice: null };
+  return { ratio: '1:1', notice: `ui_chat_handoff_note_ratio` };
+}
+
 /**
- * Starts a Chat tab for a submitted brief. The Home composer opens an
- * independent Chat thread: the tab is created with the prompt as its title and
- * the Chat view receives the first message.
+ * Starts a Chat conversation for a submitted brief. The conversation is
+ * created in the chat store with the prompt, settings and explicit reference
+ * parked in the composer; ChatView submits it once when it becomes active
+ * (Home always opens a new chat, per the product flow).
  */
 function startChat(draft: ComposerDraft): void {
+  const store = useChatStore.getState();
+  store.hydrate();
+  const model = draft.model || 'auto';
+  const { ratio, notice: ratioNotice } = chatRatioFor(draft.ratio);
+  const reference = draft.referenceAssetIds[0]
+    ? {
+        assetId: draft.referenceAssetIds[0],
+        name: draft.referenceNames[0] || draft.referenceAssetIds[0],
+        previewUrl: `/api/v1/assets/${encodeURIComponent(draft.referenceAssetIds[0])}/content`,
+      }
+    : null;
+  const id = store.createConversation({
+    title: draft.prompt.trim().slice(0, 36),
+    draft: draft.prompt,
+    settings: { model, ratio },
+    reference,
+    autoSubmit: true,
+  });
+  store.setDraftNotice(id, ratioNotice);
   useTabStore.getState().openTab('chat', { id: `chat:${Date.now()}`, title: draft.prompt.slice(0, 36) || undefined });
-  window.dispatchEvent(new CustomEvent<ComposerDraft>('cuevell:chat-draft', { detail: draft }));
   go('chat');
 }
 

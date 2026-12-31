@@ -22,6 +22,8 @@ interface TabState {
   openTab: (route: RouteId, options?: { id?: string; title?: string }) => void;
   /** Focus a tab by id without changing its definition. */
   focusTab: (id: string) => void;
+  /** Update a tab's visible title (e.g. a conversation renamed in Chat). */
+  setTabTitle: (id: string, title: string) => void;
   closeTab: (id: string) => ShellTab | null;
   /** Reopen the most recently closed tab (Ctrl+Shift+T). */
   restoreClosed: () => ShellTab | null;
@@ -47,6 +49,12 @@ export const useTabStore = create<TabState>((set, get) => ({
   },
 
   focusTab: (id) => set({ activeTabId: id }),
+
+  setTabTitle: (id, title) => {
+    set((state) => ({
+      tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, title: title || undefined } : tab)),
+    }));
+  },
 
   closeTab: (id) => {
     const state = get();

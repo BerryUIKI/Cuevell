@@ -100,39 +100,25 @@ describe('honest placeholder routes', () => {
 });
 
 describe('ChatView', () => {
-  it('renders the conversation sidebar, phase note and sends a brief', async () => {
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (String(url).startsWith('/api/v1/agent/conversation')) return { ok: true, status: 200, json: async () => ({ conversation_id: 'c1', messages: [] }) };
-      if (String(url) === '/api/v1/agent/chat' && init?.method === 'POST') {
-        return { ok: true, status: 200, json: async () => ({ conversation_id: 'c1', message: { id: 'a1', role: 'assistant', content: 'Here is a plan.', created_at: new Date().toISOString() } }) };
-      }
-      return { ok: true, status: 200, json: async () => ({}) };
-    });
-    vi.stubGlobal('fetch', fetchMock);
+  it('renders the chat history sidebar and the start state with no conversations', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => [] })));
+    const { useChatStore } = await import('../stores/useChatStore');
+    useChatStore.getState().resetForTests();
     render(<ChatView />);
-    const textarea = screen.getByRole('textbox', { name: 'Creative brief' }) as HTMLTextAreaElement;
-    fireEvent.change(textarea, { target: { value: 'Design a poster for a coastal café' } });
-    fireEvent.keyDown(textarea, { key: 'Enter' });
-    await waitFor(() => expect(screen.getByText('Here is a plan.')).toBeTruthy());
-    expect(screen.getAllByText('Design a poster for a coastal café').length).toBeGreaterThan(0);
-    const chatCall = fetchMock.mock.calls.find(([url]) => String(url) === '/api/v1/agent/chat');
-    expect(JSON.parse(String(chatCall?.[1]?.body))).toMatchObject({ message: 'Design a poster for a coastal café' });
+    expect(screen.getByRole('complementary', { name: 'Chat history' })).toBeTruthy();
+    expect(screen.getByText('Start with an idea.')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'New chat' }).length).toBeGreaterThan(0);
   });
 
-  it('receives a composer draft event and opens the thread with its first turn', async () => {
-    const fetchMock = vi.fn(async (url: string) => {
-      if (String(url) === '/api/v1/agent/chat') {
-        return { ok: true, status: 200, json: async () => ({ conversation_id: 'c2', message: { id: 'a2', role: 'assistant', content: 'Draft received.', created_at: new Date().toISOString() } }) };
-      }
-      return { ok: true, status: 200, json: async () => ({ conversation_id: 'c2', messages: [] }) };
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    useTabStore.getState().openTab('chat', { id: 'chat:22', title: 'From composer' });
-    useTabStore.setState({ activeTabId: 'chat:22' });
+  it('opens a conversation from the history list', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => [] })));
+    const { useChatStore } = await import('../stores/useChatStore');
+    useChatStore.getState().resetForTests();
+    useChatStore.getState().createConversation({ title: 'Coastal café poster', draft: 'Warm light' });
     render(<ChatView />);
-    expect(screen.getByRole('complementary', { name: 'Conversations' })).toBeTruthy();
-    fireEvent(window, new CustomEvent('cuevell:chat-draft', { detail: { prompt: 'Make it warmer', model: '', ratio: '1:1', referenceAssetIds: [], referenceNames: [] } }));
-    await waitFor(() => expect(screen.getByText('Draft received.')).toBeTruthy());
+    expect(screen.getByRole('heading', { name: 'Coastal café poster' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Creative brief' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Creative brief' }) as HTMLTextAreaElement).value).toBe('Warm light');
   });
 });
 

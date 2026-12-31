@@ -59,7 +59,11 @@ export const useCreationSetupStore = create<CreationSetupState>((set) => ({
       try {
         const [models, providers] = await Promise.all([fetch('/api/v1/models'), fetch('/api/v1/cloud/providers')]);
         if (!models.ok || !providers.ok) throw new Error('Could not check models and providers. Refresh or open setup.');
-        set({ models: await models.json(), providers: await providers.json() });
+        const [modelList, providerList]: [unknown, unknown] = await Promise.all([models.json(), providers.json()]);
+        set({
+          models: Array.isArray(modelList) ? (modelList as CreationModel[]) : [],
+          providers: Array.isArray(providerList) ? (providerList as CreationProvider[]) : [],
+        });
       } catch (cause) {
         set({ error: cause instanceof Error ? cause.message : 'Setup unavailable' });
       } finally {
