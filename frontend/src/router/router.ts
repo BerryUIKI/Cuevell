@@ -81,6 +81,10 @@ export function go(route: RouteId, options: { query?: Record<string, string>; re
     notify();
   } else {
     window.location.hash = target;
+    // The hashchange event is asynchronous (and may not fire in tests or
+    // embedded webviews); update the snapshot synchronously so callers observe
+    // the new route immediately.
+    notify();
   }
 }
 

@@ -112,7 +112,7 @@ export function ChatView() {
   const threads = useMemo(() => {
     const tabs = useTabStore.getState().tabs.filter((item) => item.route === 'chat');
     return tabs.map((item) => ({ id: item.id, title: item.title || ui('ui_chat_thread_untitled') }));
-  }, [activeTabId, ui]);
+  }, [tab, activeTabId, ui]);
 
   const newChat = () => {
     const id = `chat:${Date.now()}`;
