@@ -6,7 +6,7 @@
 
 Our [Desktop roadmap](docs/ROADMAP.md) brings Chat, direct model controls and Canvas together with shared media and a dedicated Global Agent workspace. See the [product review](docs/PRODUCT_DISCOVERY.md) for planned capabilities.
 
-[![CI](https://github.com/BerryUIKI/AI-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/BerryUIKI/AI-Studio/actions/workflows/ci.yml)
+[![CI](https://github.com/BerryUIKI/Cuevell/actions/workflows/ci.yml/badge.svg)](https://github.com/BerryUIKI/Cuevell/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 

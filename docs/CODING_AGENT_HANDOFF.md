@@ -1,72 +1,28 @@
-# Coding Agent Handoff
+# Cuevell Coding Agent handoff
 
-Copy the prompt below into a coding-agent task with access to this repository and these documents.
+## First assignment · CowBot Desktop session lifecycle
 
----
+Implement one backend issue for [Cuevell](https://github.com/BerryUIKI/Cuevell). The owner handles visual design. Leave branding, UI layout, application identifiers and data paths unchanged. No paid calls, key creation, generation, cloud sync or budget automation.
 
-You are implementing Berry AI Studio as a senior product engineer. The product owner has approved the first-release direction and scope documented in this repository. Proceed with implementation in incremental, verifiable milestones.
+Read AGENTS.md, BRANCHING_STRATEGY.md, [Vision](PRODUCT_VISION.md), [PRD](PRD.md), [Architecture](ARCHITECTURE.md), [Roadmap](ROADMAP.md) and [Model Gateway](MODEL_GATEWAY.md). Verify that the checkout contains backend/app/core/cowbot_catalog.py and the Desktop PRD before editing. These changes originated on docs/desktop-creative-workspace. If main lacks them, use a separate worktree based on the prepared local branch for a dependent change. Never overwrite the owner's checkout. Target updated main after prerequisites land.
 
-## Read First
+## Contract and boundaries
 
-1. AGENTS.md, BRANCHING_STRATEGY.md and CONTRIBUTING.md.
-2. docs/PRODUCT_VISION.md.
-3. docs/PRD.md.
-4. docs/ARCHITECTURE.md.
-5. docs/ROADMAP.md.
-6. docs/PRODUCT_ALIGNMENT.md for discussion history and known prototype gaps.
-7. docs/LAUNCHER_MANAGER_REQUIREMENTS.md for the subsequently approved Rust launcher and environment manager scope (L01–L12).
+Consult api-cowbot/docs/API.md sections 3.1–3.3 in the sibling checkout. Verify against the service implementation before freezing error handling. The overview and login section differ on disabled accounts. Handle both a restricted profile and an HTTP rejection.
 
-The vision and PRD contain the current product scope. The architecture provides implementation guidance. Older prototype behavior does not override these documents. Follow current user instructions and repository rules; distinguish accepted scope from unresolved engineering choices.
+1. Use the existing authenticated local FastAPI boundary and async HTTP client. Obtain a trusted HTTPS origin from backend configuration. Reject redirects and caller-supplied destinations. Keep the local app session separate from the remote account.
+2. Exchange username and password once via POST /api/user/login. Validate session, expires_in_ms and user using Pydantic v2. Never persist passwords. Keep the opaque remote session in the backend, using protected storage for restart or memory only if unavailable. Never return it to the frontend.
+3. Validate restored sessions with GET /api/user/me using the desktop bearer session. Return only essential display fields and state. Treat uid as opaque. Distinguish offline, expired, restricted and signed-out. Do not confuse account quota with balance or spending consent.
+4. POST /api/user/logout and clear local authority even on network failure. Report unconfirmed remote revocation. Prevent stale responses from restoring a logged-out or replaced account.
+5. Keep local creation and third-party BYOK independent. Never pass account sessions to /v1/models. The existing catalog expects a separate inference key. Do not retrieve one automatically.
 
-## Build This Product
+## Evidence for review
 
-Berry is a beginner-friendly AI creative workspace with its own infinite canvas as the primary interface. Users select assets and invoke actions without learning low-level node wiring.
+- Mock HTTP success, wrong credentials, restricted account, expiry, revocation, 429, timeout, malformed response, redirect and protected-store failure.
+- Verify restart, offline logout and logout during a delayed profile request. Check secrets are absent from response bodies, validation errors, diagnostic logs and project files.
+- Verify local-only and BYOK startup without CowBot credentials or account traffic. No live credentials in tests.
+- Follow the [Windows baseline](TECHNICAL_AUDIT.md) for isolated tests. Run focused tests and the backend suite. Record commands, results, skipped checks and unresolved contract questions. Commit each verified increment with its tests.
 
-First release:
-- Windows distribution, cross-platform code from the beginning.
-- NVIDIA local generation plus cloud-only creation using user-provided API keys.
-- Optional isolated ComfyUI and Stable Diffusion WebUI installation, connection to existing installations, lifecycle/health guidance, and native UI entry points.
-- Text-to-image, image-to-image, inpainting and upscaling.
-- Curated existing ComfyUI workflows with validated dependencies and explicit input/output mappings.
-- Local model scanning/import, directory management, compatibility and missing-dependency information.
-- Persistent projects, canvas layouts, assets and generation history.
-- Rust launcher/environment manager for Berry startup, shared model inventory, managed ComfyUI/WebUI installation, lifecycle and updates. Follow L01–L12; reuse the backend services as the source of truth.
-- Truthful task status, cancellation, retry and deterministic caching.
+## Separate follow-up assignments
 
-Do not implement video, Agents, unspecified CLI features, non-NVIDIA inference, platform billing, marketplaces or team collaboration in this release. Do not interpret later non-NVIDIA discrete GPU support as a requirement for CPU, integrated GPU or NPU inference.
-
-## Starting State and Cautions
-
-This handoff was prepared on feature/berry-product-alignment, based on origin/dev. Product naming/documentation edits are currently uncommitted. Inspect git status and diffs before changing branches or committing; preserve and incorporate these edits. Do not reset the worktree or overwrite user changes. For a fresh checkout, ensure the entire documentation/naming patch is present first.
-
-At review time, main contained only initial documentation while dev contained the prototype. Inspect current refs rather than assuming this remains true. Start short-lived branches from main and target main for PRs. Never commit directly to main. Do not merge or publish a release unless separately requested.
-
-All project documentation, code comments, issues, PRs, commit messages and release notes must be English. User discussion may be Chinese.
-
-Known prototype problems to verify and repair:
-- Single-node buttons invoke the whole graph.
-- ComfyUI reports completion using a fabricated filename without retrieving actual output.
-- Cache keys lose port binding identity and use upstream computation keys rather than output content.
-- output.preview lacks an execution handler.
-- Errors can allow dependent execution and inconsistent frontend state.
-- Runtime supervision falls back to host Python and has no complete installer.
-- Projects/assets are not durably managed.
-- Frontend typing/styling and documented CI checks are incomplete.
-
-No builds, tests, real API runs or hardware validation were performed during the planning handoff. Do not repeat historical passing-test claims as your own evidence.
-
-## Execution Instructions
-
-Start with M0, then follow the milestone gates. Resolve routine engineering choices yourself and record the rationale. Use current official engine/provider documentation for integration-specific behavior. Keep changes focused and preserve useful existing code.
-
-Maintain the cloud-only lightweight core, five execution port types, isolated environments and semantic caching. Keep raw engine mechanics off the primary canvas. Never install dependencies globally or silently take ownership of user installations.
-
-Treat all four image actions as product-level requirements, with an honest per-engine/provider capability matrix. Obtain real outputs and persist them before success. Never use mock output as a production substitute.
-
-Add meaningful tests for DAG/cache changes, state transitions, persistence, isolation and adapters; validate UX and real integrations separately. Record exact commands and results. If hardware, credentials, network permissions or authorized API spend are missing, finish independent work and identify the precise remaining validation blocker.
-
-Do not silently reduce approved scope to claim completion. Ask only when an unresolved choice materially changes scope, cost, privacy or irreversible user-data behavior. Do not seek renewed approval for already accepted product decisions.
-
-For each milestone, report what changed, requirement IDs covered, verification performed, limitations and the next gate. Maintain an English requirement-to-test mapping. At final handoff, provide changed files, run/setup instructions, test evidence, actual supported integration versions and unresolved release blockers.
-
-Begin by inspecting the worktree and reading the documents, then establish the baseline and implement M0/M1.
+After review, connect authenticated model visibility using a separately authorized key, then add read-only billing and request reconciliation. Require explicit approval for any paid smoke test. Do not begin these assignments in the session PR.
