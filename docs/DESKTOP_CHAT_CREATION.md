@@ -247,4 +247,38 @@ not modified; missing contracts are listed in §1.1).
 
 ## 6. Delivery status
 
-Updated as increments land; final status is recorded before merge.
+Implemented on `feat/desktop-chat-creation` in small commits on top of `main`
+(`f7006e1`, Desktop UI Foundation merged):
+
+| Area | Deliverable |
+| --- | --- |
+| Chat model | `frontend/src/chat/`: `types.ts` (conversation, job, request snapshot, documented ratios/counts), `persistence.ts` (`cuevell.chat.v1`, versioned, validates every record and re-marks pending jobs for reconciliation), `capabilities.ts` (model options from configured providers and running local engines), `summary.ts` (job status, stage text, assistant Markdown, retry rule), `references.ts` (result/asset → reference, conversation creations), `download.ts`. |
+| Adapter | `frontend/src/api/chatGeneration.ts` wraps only documented contracts: `POST /api/v1/creative/submit`, `observeCreativeTask` (SSE + status fallback, never resubmits), `POST /api/v1/tasks/{id}/cancel`, `POST /api/v1/creative/upload`. Builds `CreativeActionRequest` per image (`input_image_id` only for an explicit reference; custom-provider revisions when applicable). |
+| State | `useChatStore`: conversations (create, rename, delete, active selection), per-thread draft/settings/reference, `pendingAutoSubmit` for the Home handoff, dispatch (one task per image with plan-review gate for cloud/batch), cancel with disclaimer, explicit `retryJob`, `reconcile` on load. Never touches `useCanvasStore` or `useCreativeStore`. `useCreationsPreference`: closed by default, persists only desktop-width toggles to `cuevell.creations`. |
+| Chat workspace | `ChatView` orchestrates the 230px history sidebar (`ChatSidebar`: search by title/message text, rename and delete dialogs, New chat) → feed (`ChatFeed`, 704px thread) → 706px `ChatComposer` (multiline prompt, single reference chip, drag/drop/paste/upload, Model / Aspect ratio / Count selects, Enter to send) → optional 282px `CreationsPanel`. Under 900px history is an overlay drawer; under 1150px Creations is an overlay drawer; drawers start closed and narrow toggles are not persisted. |
+| Messages & results | `ChatMessage` (user bubble, assistant mark + `Markdown` renderer built as React nodes – no raw HTML), `GenerationBatch` (skeletons while tasks run, numbered result tiles, honest per-image failures, selected outline), data line `model · N images · ratio`, actions Edit / Variation / Reference / Download / Copy / Retry, cancellation notice, interrupted text. Assistant text for terminal jobs comes from `assistantMarkdown`. |
+| Plan review | `PlanReviewDialog` for remote or batch requests lists the resolved request, the provider's `upload_disclosure` verbatim, and states cost and duration estimates as unavailable (no quote contract). `Revise plan` sends nothing. |
+| References | `ReferencePicker` (this chat's results, workspace media, upload; cross-conversation choices share only the image and show a note). `Edit image` / `Variation` / `Reference` / `Use as reference` / `Start a new chat with this image` set references explicitly; a second reference replaces the first with a visible notice. |
+| Home handoff | `HomeComposer` creates a conversation with the prompt, model, mapped ratio and first reference, opens a Chat tab and navigates; `ChatView` auto-submits it once (plan dialog for remote/batch, honest no-model notice, nothing on reload). Unsupported Home `3:2` maps to `1:1` with a translated notice. |
+| Shared guards | `useCreationSetupStore.refresh` now rejects non-array provider/model payloads; `useTabStore.setTabTitle` keeps the tab title in sync with the conversation title. |
+| Tests | New `chatStore.test.ts` (21 tests: conversations, persistence, capabilities, request building, dispatch, batch, queue-full, failure mapping, retry, partial batch, cancel, reconciliation, status derivation), `chatPieces.test.tsx` (15: Markdown safety/rendering, creations derivation, CreationsPanel, GenerationBatch, PlanReviewDialog, delivery preference), `chatView.test.tsx` (26: sidebar/search/rename/delete, drawers, Creations defaults/persistence/isolation, composer flow, no-model state, local single request, drag/drop upload, batch, plan revise, live cancel, failure + retry, Home handoff, interrupted reload, result actions, reference picker/cross-conversation boundaries); `routeViews.test.tsx` ChatView tests updated to the new store-driven chat. Suite: 72 files / 423 tests passing; `tsc --noEmit`, `eslint src`, `vite build` clean. |
+| Visual evidence | Playwright/Edge captures of the running worktree against mocked documented APIs (seeded conversation + 5 results, light/dark, 1440×1000, 1024×768, 820×700): `.review-runtime/chat-creation/chat-{desktop,medium,narrow}-{light,dark}.png`, `chat-creations-*.png`, `chat-plan-*.png`. Script: `.review-runtime/chat-shot.py`. Compared with `design-system/chat/light.png` and `dark.png`. |
+
+### Known gaps / follow-ups
+
+- Conversations live in local storage (`cuevell.chat.v1`) because the backend has
+  no conversation/thread API yet; they are per device and per app origin.
+- No streaming text reply exists in the backend contract; live progress is
+  execution state from creative task snapshots only.
+- One reference per request (`input_image_id`); multi-reference and a mask
+  contract are not available.
+- Cost and duration estimates are stated unavailable; no quote contract.
+- Aspect ratios are limited to the documented `1:1`, `16:9`, `9:16`, `4:3`,
+  `3:4`; Home's `3:2` is mapped to `1:1` with a notice.
+- Live generation was not exercised against a real provider or local engine in
+  this environment (neither is configured); transport is covered by tests and
+  mocked-network screenshots against the documented contracts.
+- The reference picker lists workspace media through the existing
+  `listWorkspaceAssets(null)` call; when the selection is scoped to a project
+  the picker still shows the whole workspace, and the note explains that only
+  the chosen image is shared.
