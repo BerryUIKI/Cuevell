@@ -206,6 +206,17 @@ def _restriction_from_problem(problem: str) -> RestrictionKind:
     return RestrictionKind.RESTRICTED
 
 
+def _is_retainable_restriction(restriction: RestrictionKind) -> bool:
+    """Only quota-style restrictions may keep local authority for self-service.
+
+    Disabled, expired and unknown restrictions must drop local authority.
+    """
+    return restriction in (
+        RestrictionKind.QUOTA_EXHAUSTED,
+        RestrictionKind.INSUFFICIENT_BALANCE,
+    )
+
+
 def _restriction_from_error_body(body: bytes) -> RestrictionKind:
     try:
         envelope = _ErrorEnvelope.model_validate_json(body)
@@ -325,6 +336,15 @@ class CowbotSessionService:
             stored = await run_blocking(self._store.load)
         except SessionStoreError:
             stored = None
+        if stored is not None and self._now_ms() >= stored.expires_at_ms:
+            # A session that expired while the app was closed is not restored.
+            self._remembered = SessionStatus(
+                state=SessionState.EXPIRED,
+                account=stored.account,
+                persisted=False,
+            )
+            await self._clear_store_locked()
+            return
         if stored is not None:
             self._session = _ActiveSession(
                 token=stored.session,
@@ -490,20 +510,24 @@ class CowbotSessionService:
                 return _ProfileOutcome(_OutcomeKind.UNAUTHORIZED)
             if payload.problem is None:
                 return _ProfileOutcome(_OutcomeKind.ACTIVE, account=account)
+            restriction = _restriction_from_problem(payload.problem)
             return _ProfileOutcome(
                 _OutcomeKind.RESTRICTED,
                 account=account,
-                restriction=_restriction_from_problem(payload.problem),
-                retain_session=True,
+                restriction=restriction,
+                retain_session=_is_retainable_restriction(restriction),
             )
         if result.status == 401:
             return _ProfileOutcome(_OutcomeKind.UNAUTHORIZED)
         if result.status == 403:
             # Service implementation: disabled or expired accounts are rejected
             # here even though the profile problem field documents them too.
+            # Unknown restriction text must fail closed, dropping authority.
+            restriction = _restriction_from_error_body(result.body)
             return _ProfileOutcome(
                 _OutcomeKind.RESTRICTED,
-                restriction=_restriction_from_error_body(result.body),
+                restriction=restriction,
+                retain_session=_is_retainable_restriction(restriction),
             )
         return _ProfileOutcome(_OutcomeKind.OFFLINE)
 
@@ -518,7 +542,7 @@ class CowbotSessionService:
             if outcome.account is not None:
                 session.account = outcome.account
             restriction = outcome.restriction or RestrictionKind.RESTRICTED
-            if outcome.retain_session:
+            if outcome.retain_session and _is_retainable_restriction(restriction):
                 return SessionStatus(
                     state=SessionState.RESTRICTED,
                     account=session.account,

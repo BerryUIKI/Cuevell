@@ -624,6 +624,308 @@ async def test_protected_store_corruption_never_loads_unverified_data(tmp_path: 
 
 
 @pytest.mark.asyncio
+async def test_posix_never_persists_plaintext_and_uses_memory_only(tmp_path: Path) -> None:
+    with patch("app.storage.cowbot_session_store._is_windows", return_value=False):
+        store = CowbotSessionStore(tmp_path)
+        svc = CowbotSessionService(
+            store=store, origin=ORIGIN, transport=httpx.MockTransport(handler())
+        )
+        status = await svc.login("demo", SecretStr("fixture-password-value"))
+        assert status.state is SessionState.ACTIVE
+        assert status.persisted is False
+        assert not list(tmp_path.iterdir())
+        # Memory authority still validates; a restart finds nothing persisted.
+        assert (await svc.status()).state is SessionState.ACTIVE
+        restarted = CowbotSessionService(
+            store=store, origin=ORIGIN, transport=httpx.MockTransport(handler())
+        )
+        assert (await restarted.status()).state is SessionState.SIGNED_OUT
+        # Even a hand-planted plaintext file is refused, never loaded.
+        store.path.write_text(json.dumps({"session": SESSION}), encoding="utf-8")
+        with pytest.raises(SessionStoreError):
+            store.load()
+
+
+@pytest.mark.asyncio
+async def test_failed_session_deletion_cannot_restore_after_restart(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = CowbotSessionStore(tmp_path)
+    svc = CowbotSessionService(
+        store=store, origin=ORIGIN, transport=httpx.MockTransport(handler())
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    original_unlink = Path.unlink
+
+    def blocked_unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == store.path:
+            raise OSError("fixture file is locked")
+        original_unlink(self, missing_ok=missing_ok)
+
+    with caplog.at_level(logging.WARNING), patch.object(Path, "unlink", blocked_unlink):
+        result = await svc.logout()
+    assert result.remote_revocation is RemoteRevocation.CONFIRMED
+    assert result.local_store_cleared is True
+    assert (await svc.status()).state is SessionState.SIGNED_OUT
+    # The session file could not be unlinked, but the durable revocation marker
+    # stops a restarted backend from restoring it.
+    assert store.path.exists() and store.revocation_path.exists()
+    restarted = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(no_network),
+    )
+    assert (await restarted.status()).state is SessionState.SIGNED_OUT
+    assert SESSION not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_failed_marker_and_failed_unlink_still_leave_revoked_tombstone(tmp_path: Path) -> None:
+    store = CowbotSessionStore(tmp_path)
+    svc = CowbotSessionService(
+        store=store, origin=ORIGIN, transport=httpx.MockTransport(handler())
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    original_unlink = Path.unlink
+
+    def blocked_unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == store.path:
+            raise OSError("fixture file is locked")
+        original_unlink(self, missing_ok=missing_ok)
+
+    with patch.object(store, "_revocation_marker", return_value=False), patch.object(
+        Path, "unlink", blocked_unlink
+    ):
+        result = await svc.logout()
+    assert result.local_store_cleared is True
+    # The active payload was replaced by a revoked tombstone.
+    assert store.path.exists()
+    assert SESSION not in store.path.read_text(encoding="utf-8")
+    restarted = CowbotSessionStore(tmp_path)
+    assert restarted.load() is None
+
+
+@pytest.mark.asyncio
+async def test_quota_restriction_retains_session_and_recovers_after_top_up(tmp_path: Path) -> None:
+    exhausted = httpx.Response(
+        200,
+        json={
+            "user": {"uid": UID, "username": "demo", "nickname": "Fixture"},
+            "problem": "Account quota exhausted",
+            "models": ["gpt-4o-mini"],
+        },
+    )
+    healthy = httpx.Response(200, json=PROFILE_BODY)
+    profile = [exhausted]
+
+    def current_profile(request: httpx.Request) -> httpx.Response:
+        return profile[0]
+
+    calls: list[httpx.Request] = []
+    svc = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler(profile=current_profile, calls=calls)),
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    restricted = await svc.status()
+    assert restricted == SessionStatus(
+        state=SessionState.RESTRICTED,
+        account=SessionAccount(uid=UID, username="demo", nickname="Fixture"),
+        restriction=RestrictionKind.QUOTA_EXHAUSTED,
+        persisted=True,
+    )
+    # Local authority survives quota restrictions for account self-service.
+    assert (tmp_path / "cowbot-session.json").exists()
+    assert (await svc.status()).state is SessionState.RESTRICTED
+
+    # Quota restored: the same session returns to active without signing in.
+    profile[0] = healthy
+    recovered = await svc.status()
+    assert recovered == SessionStatus(
+        state=SessionState.ACTIVE,
+        account=SessionAccount(uid=UID, username="demo", nickname="Fixture"),
+        persisted=True,
+    )
+    assert calls[-1].url.path == "/api/user/me"
+    assert calls[-1].headers["authorization"] == f"Bearer {SESSION}"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "problem, restriction",
+    [
+        ("Account has been disabled", RestrictionKind.ACCOUNT_DISABLED),
+        ("Account has expired", RestrictionKind.ACCOUNT_EXPIRED),
+        ("Account is frozen pending review", RestrictionKind.RESTRICTED),
+    ],
+)
+async def test_non_quota_problem_drops_local_authority(
+    tmp_path: Path, problem: str, restriction: RestrictionKind
+) -> None:
+    calls: list[httpx.Request] = []
+    svc = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(
+            handler(
+                calls=calls,
+                profile=httpx.Response(
+                    200,
+                    json={
+                        "user": {"uid": UID, "username": "demo", "nickname": None},
+                        "problem": problem,
+                    },
+                ),
+            )
+        ),
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    status = await svc.status()
+    assert status.state is SessionState.RESTRICTED
+    assert status.restriction is restriction
+    assert status.persisted is False
+    assert not (tmp_path / "cowbot-session.json").exists()
+    count = len(calls)
+    # No authority remains; the next status does not contact CowBot again.
+    assert (await svc.status()).state is SessionState.RESTRICTED
+    assert len(calls) == count
+    restarted = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(no_network),
+    )
+    assert (await restarted.status()).state is SessionState.SIGNED_OUT
+
+
+@pytest.mark.asyncio
+async def test_insufficient_balance_error_keeps_session_for_self_service(tmp_path: Path) -> None:
+    svc = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(
+            handler(
+                profile=httpx.Response(
+                    403,
+                    json={"error": {"message": "Insufficient balance", "type": "permission_error"}},
+                )
+            )
+        ),
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    status = await svc.status()
+    assert status.state is SessionState.RESTRICTED
+    assert status.restriction is RestrictionKind.INSUFFICIENT_BALANCE
+    assert status.persisted is True
+    assert (tmp_path / "cowbot-session.json").exists()
+
+
+@pytest.mark.asyncio
+async def test_account_switch_replaces_stored_session_and_old_token_stops_working(tmp_path: Path) -> None:
+    first_user = {**USER, "uid": "AAAAAAAAAAAAAAAA", "username": "first"}
+    second_user = {**USER, "uid": "BBBBBBBBBBBBBBBB", "username": "second"}
+
+    def login(request: httpx.Request) -> httpx.Response:
+        username = json.loads(request.content)["username"]
+        user = first_user if username == "first" else second_user
+        return httpx.Response(
+            200,
+            json={
+                "session": f"usc_{username}_session",
+                "expires_in_ms": 2592000000,
+                "user": user,
+            },
+        )
+
+    def profile(request: httpx.Request) -> httpx.Response:
+        token = request.headers["authorization"].split()[-1]
+        user = first_user if token == "usc_first_session" else second_user
+        return httpx.Response(
+            200,
+            json={
+                "user": {"uid": user["uid"], "username": user["username"], "nickname": None},
+                "problem": None,
+            },
+        )
+
+    calls: list[httpx.Request] = []
+    svc = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler(login=login, profile=profile, calls=calls)),
+    )
+    await svc.login("first", SecretStr("fixture-password-value"))
+    switched = await svc.login("second", SecretStr("fixture-password-value"))
+    assert switched.account is not None and switched.account.uid == "BBBBBBBBBBBBBBBB"
+    assert switched.persisted is True
+    assert (await svc.status()).account.uid == "BBBBBBBBBBBBBBBB"
+    # Restart restores only the latest account.
+    restarted = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler(login=login, profile=profile)),
+    )
+    restored = await restarted.status()
+    assert restored.state is SessionState.ACTIVE
+    assert restored.account.uid == "BBBBBBBBBBBBBBBB"
+    raw = (tmp_path / "cowbot-session.json").read_text(encoding="utf-8")
+    assert "usc_first_session" not in raw and "AAAAAAAAAAAAAAAA" not in raw
+
+
+@pytest.mark.asyncio
+async def test_offline_restart_restores_session_then_recovers_when_online(tmp_path: Path) -> None:
+    def offline(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("offline", request=request)
+
+    svc = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler()),
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    restarted = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler(profile=offline)),
+    )
+    assert (await restarted.status()).state is SessionState.OFFLINE
+    # Still persisted, so a later online check recovers full account state.
+    reopened = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler()),
+    )
+    recovered = await reopened.status()
+    assert recovered.state is SessionState.ACTIVE
+    assert recovered.persisted is True
+
+
+@pytest.mark.asyncio
+async def test_session_expired_while_app_closed_is_not_restored(tmp_path: Path) -> None:
+    now = [1_000_000]
+    svc = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(handler()),
+        now_ms=lambda: now[0],
+    )
+    await svc.login("demo", SecretStr("fixture-password-value"))
+    now[0] += 2592000000
+    restarted = CowbotSessionService(
+        store=CowbotSessionStore(tmp_path),
+        origin=ORIGIN,
+        transport=httpx.MockTransport(no_network),
+        now_ms=lambda: now[0],
+    )
+    status = await restarted.status()
+    assert status == SessionStatus(
+        state=SessionState.EXPIRED,
+        account=SessionAccount(uid=UID, username="demo", nickname="Fixture"),
+    )
+    assert not (tmp_path / "cowbot-session.json").exists()
+
+
+@pytest.mark.asyncio
 async def test_windows_store_refuses_plaintext_and_unwraps_dpapi_envelope(tmp_path: Path) -> None:
     store = CowbotSessionStore(tmp_path)
     store.path.write_text(
