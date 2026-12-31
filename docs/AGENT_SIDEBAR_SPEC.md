@@ -1,3 +1,5 @@
+> Historical UI proposal. A sidebar may open [Work](GLOBAL_AGENTS.md) with explicit context. Work retains an independent workspace.
+
 # Persistent Right Sidebar AI Agent Specification
 
 ## 1. Overview

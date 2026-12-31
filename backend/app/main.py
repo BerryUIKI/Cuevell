@@ -26,6 +26,7 @@ from app.core.creation_services import CreationServices
 from app.core.task_control import TaskControlService
 from app.core.asset_service import AssetService
 from app.api.custom_providers import router as custom_providers_router
+from app.api.cowbot_account import router as cowbot_account_router
 from app.core.engine_service import EngineService
 from app.core.workflow_service import WorkflowExecutionService, WorkflowPlanError
 from app.api.creative import create_creative_router
@@ -1044,6 +1045,7 @@ async def delete_cloud_credential(provider_id: str) -> dict[str, bool]:
 
 
 app.include_router(custom_providers_router)
+app.include_router(cowbot_account_router)
 
 
 # ---------------------------------------------------------------------------

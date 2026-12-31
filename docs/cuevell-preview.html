@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuevell • Desktop concept</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f5;color:#16171b;font:15px/1.55 "Segoe UI",sans-serif;display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+nav{background:#121317;color:white;padding:32px 18px}strong{font-size:26px;letter-spacing:-1.4px;display:flex;align-items:center;gap:12px;margin:0 10px 42px}
+i,.art{background:url(assets/cuevell-concept.png) no-repeat}i{width:32px;height:32px;background-size:580% auto;background-position:18% 86.7%;border-radius:8px}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;border-radius:9px;padding:11px 16px}nav button{display:block;width:100%;text-align:left;color:#c3c5cc}button:hover,button[aria-pressed=true]{background:#313238;color:white}
+small{display:block;font-size:11px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:#686976}nav small{color:#aaaeba;margin:32px 16px 8px}
+main{margin:auto;width:min(88%,950px);padding:42px 0}h1{font-size:clamp(32px,4vw,62px);letter-spacing:-.055em;line-height:1.08;margin:22px 0}p{color:#535564;max-width:580px}
+section{background:white;display:grid;grid-template-columns:46% 1fr;margin:36px 0;border-radius:18px;overflow:hidden;border:1px solid #dedee4}
+.art{background-size:205% auto;background-position:right bottom;min-height:250px}article{padding:32px}h2{letter-spacing:-.03em;margin:10px 0}#action{background:#1236ed;color:white;margin-top:16px}#action:hover{background:#001eb3}footer{color:#646573;font-size:13px}
+@media(max-width:850px){section{display:block}.art{min-height:0;aspect-ratio:2}body{display:block}nav button{display:inline-block;width:auto}nav small, strong{margin:4px 10px}nav{padding:12px}}
+</style>
+<nav><strong><i></i>Cuevell</strong><small>Create</small><button>Chat</button><button>Native</button><button>Canvas</button><small>Delegate</small><button>Work</button></nav>
+<main><small>Desktop concept &nbsp; / &nbsp; 01 &nbsp; · &nbsp; Local workspace</small>
+<h1>Fold studies</h1><p>One selected reference. Explore how the same artwork moves between direct editing and delegated work.</p>
+<section><div class="art" role="img" aria-label="Folded cobalt paper"></div><article aria-live="polite"><small id="label"></small><h2></h2><p id="detail"></p><button id="action"></button></article></section>
+<footer>Interactive preview only &nbsp; · &nbsp; No files uploaded, no API calls, no charges.</footer></main>
+<script>
+const modes=[
+['New thread','Explore a direction','Try a softer fold with the same deep blue. Only this selected reference enters the conversation.','Review in Native'],
+['Direct controls','Cobalt paper, side light','Local model · 1536 × 1024 · Seed 412. Keep the prompt and size exactly as entered.','Place in Canvas'],
+['Selected revision 03','Refine the crease','Keep the original in Media. Use the current edit as the reference for the remaining variations.','Review in Work'],
+['Plan preview · Illustrative','Continue with revision 03','Three variations · CowBot · $0.60 estimated · $0.80 requested cap. Time unknown. Waiting for approval.','Back to Chat']]
+const tabs=[...document.querySelectorAll('nav button')]
+function show(n){tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
+;['#label','h2','#detail','#action'].forEach((s,i)=>document.querySelector(s).textContent=modes[n][i])
+document.querySelector('#action').onclick=()=>show((n+1)%4)}
+tabs.forEach((b,i)=>b.onclick=()=>show(i));show(0)
+</script></html>

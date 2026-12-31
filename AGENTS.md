@@ -1,6 +1,6 @@
 # AI Agent Guidelines & Coding Standards (AGENTS.md)
 
-Welcome, AI Coding Agent (Antigravity, Claude Code, Cursor, GitHub Copilot, Devin, etc.). This document outlines the architectural invariants, operational rules, coding standards, and decision-making framework for working inside the **Berry AI Studio** repository.
+Welcome, AI Coding Agent (Antigravity, Claude Code, Cursor, GitHub Copilot, Devin, etc.). This document outlines the architectural invariants, operational rules, coding standards, and decision-making framework for working inside the **Cuevell** repository.
 
 ---
 
@@ -8,7 +8,7 @@ Welcome, AI Coding Agent (Antigravity, Claude Code, Cursor, GitHub Copilot, Devi
 
 ### Current Product Baseline
 
-Read `docs/PRODUCT_VISION.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before implementation. The primary canvas is a creative workspace with selection-based actions; users must not need to wire nodes to complete the image workflow. The five-type contract below applies to execution ports, not presentation objects. API-first preserves cloud-only operation while the first release also supports optional NVIDIA local engines. Do not treat historical prototype completion claims as product acceptance.
+Read `docs/PRODUCT_VISION.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before implementation. Target Desktop first. Chat, Native and Canvas are peers. Projects are optional. Share media without automatic cross-posting. Work requires scoped memory and separate budget and action permissions. Canvas is a creative workspace with selection-based actions; users must not need to wire nodes to complete the image workflow. The five-type contract below applies to execution ports, not presentation objects. API-first preserves cloud-only operation while the first release also supports optional NVIDIA local engines. Do not treat historical prototype completion claims as product acceptance.
 
 1. **Simplicity Over Exposing Internal Complexity**:
    - ComfyUI's greatest pitfall is user overwhelm (spaghetti wires, latent/clip/vae micro-management).

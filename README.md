@@ -1,31 +1,30 @@
 <div align="center">
 
-# Berry AI Studio
+# Cuevell
 
-**A creative workspace where the image workflow needs no node wiring.**
+**An AI-native creative workspace for experienced creators.**
 
-Place an image, select it, and act. Generation, inpainting, upscaling and
-export stay one click away, whether they run on your GPU or in the cloud.
+Our [Desktop roadmap](docs/ROADMAP.md) brings Chat, direct model controls and Canvas together with shared media and a dedicated Global Agent workspace. See the [product review](docs/PRODUCT_DISCOVERY.md) for planned capabilities.
 
-[![CI](https://github.com/BerryUIKI/AI-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/BerryUIKI/AI-Studio/actions/workflows/ci.yml)
+[![CI](https://github.com/BerryUIKI/Cuevell/actions/workflows/ci.yml/badge.svg)](https://github.com/BerryUIKI/Cuevell/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 
 </div>
 
 <p align="center">
-  <img src="docs/assets/canvas-workspace.svg" alt="The Berry AI Studio canvas: two image cards, a selection toolbar, and the creation dock." width="100%">
+  <img src="docs/assets/canvas-workspace.svg" alt="The Cuevell canvas: two image cards, a selection toolbar, and the creation dock." width="100%">
 </p>
 
 ---
 
 ## Why another AI canvas?
 
-Node graphs are powerful and exhausting. Berry keeps the power underneath and
+Node graphs are powerful and exhausting. Cuevell keeps the power underneath and
 puts a **selection-based workflow** on top: you never have to connect a latent
 to a clip encoder to make a picture.
 
-| | Typical node editor | Berry |
+| | Typical node editor | Cuevell |
 | :-- | :-- | :-- |
 | First image | Wire 6+ nodes | Type a prompt, press Generate |
 | Edit an area | Rebuild the graph | Select the card, click Inpaint |
