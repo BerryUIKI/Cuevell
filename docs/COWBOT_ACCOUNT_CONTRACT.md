@@ -120,3 +120,17 @@ Quota restrictions keep the session for self-service but must keep paid model
 execution disabled. The account bearer is unavailable to the frontend by
 design, and delegation of the CowBot bearer to the Cuevell backend requires a
 separately reviewed contract.
+
+## Explicit read-only billing review
+
+The authenticated local GET `/api/v1/cowbot/account/statement` returns the verified
+account UID, prepaid and credit totals, and at most 200 recent usage rows. It makes
+only account GET requests. It never returns credentials, ledger notes or key names.
+The ordinary status endpoint is unchanged. Neither endpoint authorizes inference.
+
+POST `/api/v1/cowbot/account/reconcile` takes no receipt or destination from the
+client. It fetches a new statement and updates only existing pending CowBot holds
+in the local `agent-budget.db` journal, in millionths of a US dollar (`USD_MICRO`).
+Store the account-facing request ID on the hold. Truncated or ambiguous identifiers,
+incomplete history, errors, model mismatches and over-limit receipts must remain
+pending for review. No credit transfer, top-up or model call is made.
