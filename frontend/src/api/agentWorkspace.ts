@@ -7,7 +7,10 @@ export interface Note extends Pin {
   project_id: string | null;
   shared_with: string | null;
 }
+export type Tool = 'prompt' | 'shot_list' | 'checklist';
+export type Planner = 'offline' | 'llama' | 'brief';
 export interface Brief {
+  planner?: Planner;
   project_id: string | null;
   goal: string;
   model: string | null;
@@ -17,11 +20,12 @@ export interface Brief {
 }
 export interface Plan extends Pin {
   brief: Brief;
+  calls?: Array<{ tool: Tool; items: string[] }>;
   status: 'review' | 'running' | 'manual' | 'paused' | 'completed' | 'blocked' | 'stopped';
   cursor: number;
   updated_at: string;
   created_at: string;
-  outputs: Array<{ step: string; revision: number; status: string; text: string | null;
+  outputs: Array<{ step: Tool | 'brief' | 'image' | 'manual'; revision: number; status: string; text: string | null;
     asset_id: string | null; run_id: string | null }>;
 }
 
