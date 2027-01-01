@@ -94,8 +94,18 @@ describe('honest placeholder routes', () => {
     expect(screen.getByText('Prompt templates and curated presets will appear here once a template library is connected.')).toBeTruthy();
     cleanup();
 
+  });
+
+  it('keeps a private Agent draft across route changes without dispatch', () => {
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    const view = render(<WorkView />);
+    expect(screen.getByText('Write a goal to start a draft.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Task brief'), { target: { value: 'Plan the shoot' } });
+    view.unmount();
     render(<WorkView />);
-    expect(screen.getByText('Planned · not enabled in this build')).toBeTruthy();
+    expect(screen.getByDisplayValue('Plan the shoot')).toBeTruthy();
+    expect(request).not.toHaveBeenCalled();
   });
 });
 
