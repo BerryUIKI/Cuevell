@@ -70,3 +70,41 @@ async def test_read_only_account_statement(tmp_path: Path) -> None:
     release.set()
     with pytest.raises(CowbotInvalidCredentials):
         await pending
+
+
+@pytest.mark.asyncio
+async def test_settle_only_scoped_unambiguous_receipts(tmp_path: Path) -> None:
+    import json
+
+    import aiosqlite
+
+    from app.schemas.cowbot_billing import Statement
+    from app.storage.agent_receipts import reconcile
+
+    path = tmp_path / "agent-budget.db"
+    report = Statement.model_validate_json(json.dumps({
+        "uid": USER["uid"], "totals": TOTALS, "usage": {"data": [ROW], "total": 1},
+    }))
+    assert (await reconcile(path, report)).settled == 0
+    assert not path.exists()
+    async with aiosqlite.connect(path) as db:
+        await db.executescript("""
+            CREATE TABLE grants(account TEXT, task TEXT, approval TEXT);
+            CREATE TABLE holds(account TEXT, task TEXT, request TEXT, maximum INTEGER, charged INTEGER);
+        """)
+        for account, payer in [(report.uid, "cowbot"), ("other", "cowbot"), (report.uid, "credits")]:
+            task = account + payer
+            scope = dict(account=account, payer=payer, model="art", task=task, currency="USD_MICRO")
+            await db.execute("INSERT INTO grants VALUES(?,?,?)", (account, task, json.dumps({"scope": scope})))
+            await db.execute("INSERT INTO holds VALUES(?,?,?,5,NULL)", (account, task, "one"))
+        await db.commit()
+    report.usage.total = 2
+    assert (await reconcile(path, report)).pending == 1
+    report.usage.total = 1
+    report.usage.data[0].status_code = 500
+    assert (await reconcile(path, report)).pending == 1
+    report.usage.data[0].status_code = 200
+    assert (await reconcile(path, report)).settled == 1
+    assert (await reconcile(path, report)).settled == 0
+    async with aiosqlite.connect(path) as db:
+        assert await db.execute_fetchall("SELECT charged FROM holds ORDER BY rowid") == [(3,), (None,), (None,)]

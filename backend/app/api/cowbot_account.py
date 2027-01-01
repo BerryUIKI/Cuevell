@@ -8,6 +8,7 @@ sanitized so a submitted password or session never reaches a response body.
 from collections.abc import Callable, Coroutine
 from typing import Any
 
+import aiosqlite
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -24,6 +25,8 @@ from app.core.cowbot_session import (
     cowbot_session_service,
 )
 from app.schemas.cowbot_billing import Statement
+from app.storage.agent_receipts import Reconciliation, reconcile
+from app.storage.db import get_default_data_dir
 from app.schemas.cowbot_session import LoginRequest, LogoutResult, SessionStatus
 
 
@@ -125,3 +128,13 @@ async def account_statement(response: Response) -> Statement:
         raise HTTPException(401, "Sign in to review usage") from None
     except CowbotSessionError:
         raise HTTPException(503, "Account statement unavailable") from None
+
+
+@router.post("/reconcile")
+async def reconcile_usage(response: Response) -> Reconciliation:
+    """Only a fresh, backend-authenticated account statement can settle local holds."""
+    statement = await account_statement(response)
+    try:
+        return await reconcile(get_default_data_dir() / "agent-budget.db", statement)
+    except (OSError, aiosqlite.Error):
+        raise HTTPException(503, "Local receipt journal unavailable") from None
