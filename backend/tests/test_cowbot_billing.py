@@ -79,13 +79,14 @@ async def test_settle_only_scoped_unambiguous_receipts(tmp_path: Path) -> None:
     import aiosqlite
 
     from app.schemas.cowbot_billing import Statement
-    from app.storage.agent_receipts import reconcile
+    from app.storage.agent_receipts import desktop_statement, reconcile
 
     path = tmp_path / "agent-budget.db"
     report = Statement.model_validate_json(json.dumps({
         "uid": USER["uid"], "totals": TOTALS, "usage": {"data": [ROW], "total": 1},
     }))
     assert (await reconcile(path, report)).settled == 0
+    assert not (await desktop_statement(path, report)).task_charges
     assert not path.exists()
     async with aiosqlite.connect(path) as db:
         await db.executescript("""
@@ -98,6 +99,9 @@ async def test_settle_only_scoped_unambiguous_receipts(tmp_path: Path) -> None:
             await db.execute("INSERT INTO grants VALUES(?,?,?)", (account, task, json.dumps({"scope": scope})))
             await db.execute("INSERT INTO holds VALUES(?,?,?,5,NULL)", (account, task, "one"))
         await db.commit()
+    charges = (await desktop_statement(path, report)).task_charges
+    assert len(charges) == 1 and charges[0].task == report.uid + "cowbot"
+    assert str(charges[0].reserved_usd) == "0.000005" and charges[0].charged_usd is None
     report.usage.total = 2
     assert (await reconcile(path, report)).pending == 1
     report.usage.total = 1
@@ -108,3 +112,4 @@ async def test_settle_only_scoped_unambiguous_receipts(tmp_path: Path) -> None:
     assert (await reconcile(path, report)).settled == 0
     async with aiosqlite.connect(path) as db:
         assert await db.execute_fetchall("SELECT charged FROM holds ORDER BY rowid") == [(3,), (None,), (None,)]
+    assert str((await desktop_statement(path, report)).task_charges[0].charged_usd) == "0.000003"
