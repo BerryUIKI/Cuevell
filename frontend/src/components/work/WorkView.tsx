@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useRef, useState } from 'react';
 import { request, scope, workspace, type Note, type Plan, type Brief } from '../../api/agentWorkspace';
 import { useProjectStore } from '../../stores/useProjectStore';
+import { AgentBilling } from './AgentBilling';
 import { TaskCard } from './TaskCard';
 import { TaskEditor } from './TaskEditor';
 import { AgentMemory } from './AgentMemory';
@@ -21,7 +22,7 @@ function Workspace({ project, name }: { project: string | null; name?: string })
   const key = 'draft:' + (project ?? '');
   const goal = useBrief((state) => state.drafts[key] ?? '');
   const edit = (value: string) => useBrief.setState(({ drafts }) => ({ drafts: { ...drafts, [key]: value } }));
-  const [tab, setTab] = useState<'brief' | 'memory' | 'tasks'>('brief');
+  const [tab, setTab] = useState<'brief' | 'memory' | 'tasks' | 'billing'>('brief');
   const [plans, setPlans] = useState<Plan[]>([]);
   const [editor, setEditor] = useState<{ brief: Brief; plan?: Plan } | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -72,10 +73,12 @@ function Workspace({ project, name }: { project: string | null; name?: string })
           onClick={() => openTasks()}>{ui('aw_tasks')}</Button>
         <Button aria-pressed={tab === 'memory'} variant={tab === 'memory' ? 'secondary' : 'ghost'}
           onClick={() => { setTab('memory'); void run(); }}>{ui('aw_memory')}</Button>
+        <Button aria-pressed={tab === 'billing'} variant={tab === 'billing' ? 'secondary' : 'ghost'}
+          onClick={() => { setError(''); setTab('billing'); }}>{ui('ab_tab')}</Button>
       </div>
       {busy && <p role="status">{ui('ui_loading_workspace')}</p>}
       {error && <p role="alert" className="break-words text-danger">{error}</p>}
-      {tab === 'tasks' ? editor ? (
+      {tab === 'billing' ? <AgentBilling /> : tab === 'tasks' ? editor ? (
         <TaskEditor initial={editor.brief} notes={notes} cancel={() => setEditor(null)}
           save={(brief) => submit(editor.plan, editor.plan ? { action: 'revise', replacement: brief } : brief)} />
       ) : <>
