@@ -47,7 +47,9 @@ def offline_plan(goal: str, ratio: str, render: bool) -> Proposal:
     shots = re.search(r"storyboard|sequence|shot list|carousel|分镜|镜头|组图", goal, re.I)
     poster = re.search(r"poster|cover|banner|海报|封面|横幅", goal, re.I)
     calls: list[ToolCall] = []
-    if render or poster or shots or re.search(r"prompt|image|photo|提示词|图片|摄影", goal, re.I):
+    visual = render or poster or shots or re.search(r"prompt|image|photo|提示词|图片|摄影", goal, re.I)
+    # Never replace long rendering instructions with a truncated prompt.
+    if visual and len(goal) <= 900:
         layout = "clear focal point, open title area" if poster else "layered depth, directional light"
         calls.append(ToolCall(tool="prompt", items=[f"{subject}. {layout}, {ratio} framing."]))
     if shots:
