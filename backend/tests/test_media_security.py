@@ -20,7 +20,8 @@ TINY_PNG = (
 )
 
 
-def test_sanitize_filename():
+def test_sanitize_filename() -> None:
+    assert sanitize_filename(r"C:older/mixed\photo.jpg") == "photo.jpg"
     assert sanitize_filename("../../secret.png") == "secret.png"
     assert sanitize_filename("..\\..\\windows.png") == "windows.png"
     assert sanitize_filename("normal_image.jpg") == "normal_image.jpg"
