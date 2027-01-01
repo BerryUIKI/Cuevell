@@ -8,6 +8,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.agent_image_review import ImageReview, review_image
 from app.core.agent_quality import evaluate
 from app.core.agent_planner import Mode, ToolCall, propose
 from app.core.creative_tasks import CreativeQueueFull, creative_tasks
@@ -47,6 +48,7 @@ class Output(BaseModel):
     text: str | None = None
     run_id: str | None = None
     asset_id: str | None = None
+    inspection: ImageReview | None = None
     status: str = "completed"
 
 
@@ -75,7 +77,7 @@ class Command(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     project_id: Key | None = None
     revision: Revision
-    action: Literal["accept", "approve", "pause", "resume", "takeover", "deliver", "stop", "revise", "check"]
+    action: Literal["retry", "accept", "approve", "pause", "resume", "takeover", "deliver", "stop", "revise", "check"]
     replacement: Brief | None = None
     delivery: Text | None = None
 
@@ -199,6 +201,12 @@ async def render(plan: Plan, notes: list[str]) -> Plan:
     return plan
 
 
+def advance_image(plan: Plan) -> None:
+    plan.pending = None
+    plan.cursor += 1
+    plan.status = "completed" if plan.cursor > plan.brief.images else "review"
+
+
 async def reconcile(plan: Plan) -> Plan:
     output = plan.outputs[-1]
     task = await creative_tasks.store.get_task(output.run_id or "")
@@ -210,8 +218,12 @@ async def reconcile(plan: Plan) -> Plan:
     output.status = task.status
     output.asset_id = task.outputs.get("asset_id")
     if task.status in ("cached", "succeeded") and output.asset_id:
-        plan.cursor += 1
-        plan.status = "completed" if plan.cursor > plan.brief.images else "review"
+        if plan.brief.corrections:
+            output.inspection = await review_image(output.asset_id, plan.brief.project_id, plan.brief.ratio)
+            if output.inspection.findings:
+                plan.pending = plan.status = "attention"
+                return await save(plan)
+        advance_image(plan)
     elif task.status in ("interrupted", "outcome-unknown"):
         plan.status = "blocked"
     else:
@@ -266,6 +278,21 @@ async def transition(task_id: str, command: Command) -> Plan:
         raise HTTPException(409, "Task already closed")
     if action == "check" and status == "refining":
         return await refine(plan)
+    if status == "attention" and plan.outputs[-1].inspection and action in ("accept", "retry"):
+        output = plan.outputs[-1]
+        if action == "retry":
+            # Re-enter the approval gate without queuing a render.
+            plan.pending = None
+            plan.status = "review"
+            output.status = "rejected"
+        else:
+            await validate(plan.brief)
+            check = await review_image(output.asset_id or "", plan.brief.project_id, plan.brief.ratio)
+            if not check.readable or check != output.inspection:
+                raise HTTPException(409, "Image unavailable or changed. Review a new render.")
+            output.status = "accepted"
+            advance_image(plan)
+        return await save(plan)
     if action == "accept" and status == "attention":
         await validate(plan.brief)
         plan.rounds.append(QualityRound(revision=plan.revision, findings=[], result="accepted"))
