@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NavRail } from '../components/shell/NavRail';
 import { MediaView } from '../components/assets/MediaView';
 import { AssetsView } from '../components/assets/AssetsView';
 import { TemplatesView } from '../components/templates/TemplatesView';
@@ -149,4 +150,20 @@ describe('SettingsView engine hub entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open engine and model hub' }));
     expect(onOpenEngineHub).toHaveBeenCalledWith('engines');
   });
+});
+
+it('opens Models directly from the navigation rail', () => {
+  render(<NavRail />);
+  fireEvent.click(screen.getByRole('button', { name: 'Models' }));
+  expect(getLocationSnapshot().id).toBe('models');
+});
+
+it('recovers from empty settings searches', async () => {
+  const { SettingsView } = await import('../components/settings/SettingsView');
+  render(<SettingsView />);
+  const input = screen.getByRole('searchbox', { name: 'Find a settings section' });
+  fireEvent.change(input, { target: { value: 'zzz123' } });
+  expect(screen.getByText('No matching sections.')).toBeTruthy();
+  fireEvent.click(screen.getByText('Clear search'));
+  expect(screen.queryByText('No matching sections.')).toBeNull();
 });

@@ -920,6 +920,8 @@ export const UI_ENGLISH = {
   "ui_shell_new_tab": "New tab",
   "ui_shell_close_tab": "Close tab {name}",
   "ui_shell_tab_home": "Home",
+  ui_find_section: 'Find a settings section',
+  ui_no_section: 'No matching sections.',
   "ui_shell_search": "Search",
   "ui_shell_search_shortcut": "Ctrl K",
   "ui_shell_tasks": "Tasks",
