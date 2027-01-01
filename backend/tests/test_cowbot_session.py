@@ -52,6 +52,26 @@ PROFILE_BODY = {
 }
 
 
+@pytest.fixture
+def protected_session_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise persistence semantics on POSIX without writing fixture secrets."""
+    from app.storage import cowbot_session_store as store
+
+    if store._is_windows():
+        return
+
+    records: dict[bytes, bytes] = {}
+
+    def protect(payload: bytes) -> bytes:
+        handle = str(len(records)).encode("ascii")
+        records[handle] = payload
+        return handle
+
+    monkeypatch.setattr(store, "_is_windows", lambda: True)
+    monkeypatch.setattr(store, "_protect_dpapi", protect)
+    monkeypatch.setattr(store, "_unprotect_dpapi", records.__getitem__)
+
+
 def handler(
     *,
     login: Any = None,
@@ -105,6 +125,7 @@ def no_network(request: httpx.Request) -> httpx.Response:
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_login_validates_payload_keeps_session_backend_side_and_persists(tmp_path: Path) -> None:
     calls: list[httpx.Request] = []
     svc = service(tmp_path, calls=calls)
@@ -207,6 +228,7 @@ async def test_restricted_login_is_distinguished_and_drops_any_session(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_profile_problem_is_restricted_while_403_is_rejected(tmp_path: Path) -> None:
     calls: list[httpx.Request] = []
     problem = service(
@@ -332,6 +354,7 @@ async def test_timeout_and_5xx_are_unavailable_without_secret_leak(tmp_path: Pat
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_profile_timeout_is_offline_and_keeps_local_authority(tmp_path: Path) -> None:
     def offline(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("offline", request=request)
@@ -647,6 +670,7 @@ async def test_posix_never_persists_plaintext_and_uses_memory_only(tmp_path: Pat
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_failed_session_deletion_cannot_restore_after_restart(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -680,6 +704,7 @@ async def test_failed_session_deletion_cannot_restore_after_restart(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_failed_marker_and_failed_unlink_still_leave_revoked_tombstone(tmp_path: Path) -> None:
     store = CowbotSessionStore(tmp_path)
     svc = CowbotSessionService(
@@ -706,6 +731,7 @@ async def test_failed_marker_and_failed_unlink_still_leave_revoked_tombstone(tmp
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_quota_restriction_retains_session_and_recovers_after_top_up(tmp_path: Path) -> None:
     exhausted = httpx.Response(
         200,
@@ -799,6 +825,7 @@ async def test_non_quota_problem_drops_local_authority(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_insufficient_balance_error_keeps_session_for_self_service(tmp_path: Path) -> None:
     svc = CowbotSessionService(
         store=CowbotSessionStore(tmp_path),
@@ -821,6 +848,7 @@ async def test_insufficient_balance_error_keeps_session_for_self_service(tmp_pat
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_account_switch_replaces_stored_session_and_old_token_stops_working(tmp_path: Path) -> None:
     first_user = {**USER, "uid": "AAAAAAAAAAAAAAAA", "username": "first"}
     second_user = {**USER, "uid": "BBBBBBBBBBBBBBBB", "username": "second"}
@@ -873,6 +901,7 @@ async def test_account_switch_replaces_stored_session_and_old_token_stops_workin
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_offline_restart_restores_session_then_recovers_when_online(tmp_path: Path) -> None:
     def offline(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("offline", request=request)
@@ -901,6 +930,7 @@ async def test_offline_restart_restores_session_then_recovers_when_online(tmp_pa
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("protected_session_fixture")
 async def test_session_expired_while_app_closed_is_not_restored(tmp_path: Path) -> None:
     now = [1_000_000]
     svc = CowbotSessionService(
@@ -1020,6 +1050,7 @@ def test_local_api_signed_out_startup_makes_no_account_traffic_and_leaks_no_secr
     assert SESSION not in caplog.text
 
 
+@pytest.mark.usefixtures("protected_session_fixture")
 def test_local_api_login_success_response_never_includes_remote_session(tmp_path: Path) -> None:
     from fastapi.testclient import TestClient
 
