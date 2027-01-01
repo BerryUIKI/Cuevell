@@ -969,6 +969,8 @@ async def agent_chat_endpoint(req: AgentChatRequest) -> AgentChatResponse:
 async def agent_execute_proposal_endpoint(req: AgentExecuteProposalRequest) -> List[CreativeActionResult]:
     """Execute an approved Agent proposal under strict human-in-the-loop confirmation (M9)."""
     try:
+        if req.proposal_id != req.proposal.id:
+            raise PermissionError("Proposal identity does not match the reviewed plan.")
         return await agent_service.execute_proposal(req.proposal, project_id=req.project_id)
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
