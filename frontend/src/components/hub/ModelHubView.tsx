@@ -1,3 +1,4 @@
+import { ModelReview } from './ModelReview';
 import { formatNumber } from '../../i18n/format';
 import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect } from 'react';
@@ -6,7 +7,7 @@ import { useModelHubStore, HubModel } from '../../stores/useModelHubStore';
 import { useDownloadStore } from '../../stores/useDownloadStore';
 import { HubModelCard } from './HubModelCard';
 import { useCreativeStore } from '../../stores/useCreativeStore';
-import { useCreationSetupStore, localModelAvailable, localModelFilename, modelsForProvider, providerConnection } from '../../stores/useCreationSetupStore';
+import { useCreationSetupStore, localModelAvailable, localModelFilename } from '../../stores/useCreationSetupStore';
 import { useEngineStore } from '../../stores/useEngineStore';
 import { useNavigationStore } from '../../stores/useNavigationStore';
 
@@ -77,6 +78,7 @@ export const ModelHubView: React.FC<ModelHubViewProps> = ({
   const startDownload = useDownloadStore((state) => state.startDownload);
   const setDrawerOpen = useDownloadStore((state) => state.setDrawerOpen);
 
+  const [review, setReview] = React.useState<{ model: HubModel; download: boolean } | null>(null);
   const handleInstall = (model: HubModel) => {
     if (onInstallModel) {
       onInstallModel(model);
@@ -90,20 +92,8 @@ export const ModelHubView: React.FC<ModelHubViewProps> = ({
     if (onUseCloudModel) {
       onUseCloudModel(model);
     } else {
+      setReview({ model, download: false });
       await useCreationSetupStore.getState().refresh();
-      const providers = useCreationSetupStore.getState().providers;
-      const family = model.architecture.toLowerCase().includes('flux') ? 'flux'
-        : model.architecture.toLowerCase().includes('sdxl') ? 'sdxl' : '';
-      const provider = providers.find((item) => item.is_configured && modelsForProvider(item, 'txt2img').some((name) => family && name.toLowerCase().includes(family)));
-      const targetModel = provider && modelsForProvider(provider, 'txt2img').find((name) => name.toLowerCase().includes(family));
-      if (!provider || !targetModel) {
-        useModelHubStore.setState({ error: 'No configured image provider offers this model family. Configure a supported provider in Settings → Cloud, then refresh.' });
-        return;
-      }
-      useCreativeStore.getState().setConnectionId(providerConnection(provider.id));
-      useCreativeStore.getState().setModel(targetModel);
-      useCreativeStore.getState().setReferenceImage(null);
-      useNavigationStore.getState().setActiveView('canvas');
     }
   };
 
@@ -118,13 +108,18 @@ export const ModelHubView: React.FC<ModelHubViewProps> = ({
     }
     useCreativeStore.getState().setConnectionId(engine.connection_id || engine.id);
     useCreativeStore.getState().setModel(localModelFilename(record));
-    useCreativeStore.getState().setReferenceImage(null);
+
     useNavigationStore.getState().setActiveView('canvas');
   };
 
   return (
     <div className="flex flex-col w-full h-full overflow-y-auto bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100 p-8 select-none">
       <div className="max-w-7xl mx-auto w-full space-y-6">
+        {review && <ModelReview model={review.model} close={() => setReview(null)}
+          install={review.download ? () => {
+            setReview(null);
+            handleInstall(review.model);
+          } : undefined} />}
         {/* Header Hero Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-white/[0.08] gap-4">
           <div className="flex items-center space-x-3.5">
@@ -233,7 +228,7 @@ export const ModelHubView: React.FC<ModelHubViewProps> = ({
                 model={model}
                 evaluation={evaluations[model.id]}
                 hardwareSummary={hardwareSummary}
-                onInstall={handleInstall}
+                onInstall={(item) => setReview({ model: item, download: true })}
                 onUseCloud={handleUseCloud}
                 onUseModel={handleUseModel}
               />
