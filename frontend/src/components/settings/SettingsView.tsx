@@ -1,3 +1,6 @@
+import { PreferenceBackup } from './PreferenceBackup';
+import { ThemeChoice } from '../shell/themeControls';
+import { BrandMark } from '../shell/BrandMark';
 import { useUiText } from '../../i18n/useUiText';
 import { fetchWithSession } from '../../api/session';
 import { errorMessage as getErrorMessage } from '../../utils/errors';
@@ -33,7 +36,7 @@ import {
 import { ProviderRegistry } from '../cloud/ProviderRegistry';
 import { appVersionLabel } from '../../utils/appVersion';
 
-export type SettingsSection = 'general' | 'agent' | 'startup' | 'exit' | 'cloud' | 'engines' | 'about';
+export type SettingsSection = 'general' | 'appearance' | 'backup' | 'agent' | 'startup' | 'exit' | 'cloud' | 'engines' | 'about';
 
 type ProviderKind = 'llm' | 'image';
 
@@ -139,6 +142,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [query, setQuery] = useState('');
   const sections: { id: SettingsSection; label: string; icon: React.ElementType }[] = [
     { id: 'general', label: t('tab_general', currentLang), icon: Languages },
+    { id: 'appearance', label: ui('ui_theme_title'), icon: Settings },
+    { id: 'backup', label: ui('ui_backup_heading'), icon: Info },
     { id: 'agent', label: t('tab_agent', currentLang), icon: Bot },
     { id: 'startup', label: t('tab_startup', currentLang), icon: Compass },
     { id: 'exit', label: t('tab_exit', currentLang), icon: Power },
@@ -164,7 +169,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <h1 className="text-base font-bold text-white tracking-tight">
                 {t('settings_title', currentLang)}
               </h1>
-              <p className="text-[11px] text-slate-400 truncate">{ui("ui_berry_ai_studio")}</p>
+              <p className="text-[11px] text-slate-400 truncate">{ui("ui_product_name")}</p>
             </div>
           </div>
 
@@ -218,6 +223,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Main Settings Content Area */}
       <main className="flex-1 overflow-y-auto p-8 lg:p-10">
         <div className="max-w-3xl mx-auto space-y-6">
+          {activeSection === 'backup' && <PreferenceBackup />}
+          {activeSection === 'appearance' && (
+            <section className="space-y-4 rounded-card bg-panel p-6 text-text">
+              <h2 className="text-lg font-bold">{ui('ui_theme_title')}</h2>
+              <ThemeChoice />
+            </section>
+          )}
           {/* Section: General & Language */}
           {activeSection === 'general' && (
             <div className="space-y-6">
@@ -605,14 +617,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {activeSection === 'about' && (
             <div className="space-y-6">
               <div>
+                <BrandMark className="mb-4 h-12 w-12" />
                 <h2 className="text-lg font-bold text-white">{t('about_heading', currentLang)}</h2>
+                <a href="https://berryuiki.com/" target="_blank" rel="noopener noreferrer"
+                  className="cv-focus-ring text-sm underline">{ui('ui_creator_link')}</a>
                 <p className="text-xs text-slate-400 mt-0.5">{t('about_desc', currentLang)}</p>
               </div>
 
               <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/[0.08] space-y-3">
                 <div className="flex items-center space-x-2 text-indigo-400 text-xs font-bold uppercase tracking-wider">
                   <Info className="w-4 h-4" />
-                  <span>{ui("ui_berry_ai_studio_version", { version: appVersionLabel() })}</span>
+                  <span>{ui("ui_product_build", { version: appVersionLabel() })}</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {ui("ui_a_high_performance_creative_studio_for_generative_ai")}</p>
