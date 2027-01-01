@@ -1,8 +1,8 @@
 import { agentWorkspace } from "./agentWorkspace";
 /** Primary-workflow messages. Untranslated preview locales fall back to English. */
 export const UI_ENGLISH = {
-  ...agentWorkspace,
   saveProjectCopy: 'Save local edits as a copy',
+  ...agentWorkspace,
   ui_engine_endpoint_unavailable: 'The configured engine endpoint is unavailable or invalid. Check the connection settings.',
   ui_external_engine_manual_start: 'Start this external engine outside Berry, then refresh its connection. Berry does not control external processes.',
   downloadRemaining: "{duration} remaining",
