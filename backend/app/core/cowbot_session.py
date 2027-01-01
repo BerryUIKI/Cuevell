@@ -25,6 +25,7 @@ from pydantic import (
     field_validator,
 )
 
+from app.schemas.cowbot_billing import Statement, Totals, UsagePage
 from app.core.workers import run_blocking
 from app.storage.cowbot_session_store import (
     CowbotSessionStore,
@@ -47,6 +48,8 @@ MAX_RESPONSE_BYTES = 1024 * 1024
 LOGIN_PATH = "/api/user/login"
 PROFILE_PATH = "/api/user/me"
 LOGOUT_PATH = "/api/user/logout"
+BILLING_PATH = "/api/user/billing?limit=1"
+USAGE_PATH = "/api/user/logs?limit=200"
 
 
 class CowbotSessionError(RuntimeError):
@@ -270,7 +273,7 @@ class CowbotSessionService:
         token: str | None = None,
         payload: dict[str, str] | None = None,
     ) -> _HttpResult:
-        if path not in (LOGIN_PATH, PROFILE_PATH, LOGOUT_PATH):
+        if path not in (LOGIN_PATH, PROFILE_PATH, LOGOUT_PATH, BILLING_PATH, USAGE_PATH):
             raise CowbotConfigurationError("Unsupported CowBot account path")
         origin = validate_origin(
             self._origin if self._origin is not None else configured_origin()
@@ -452,6 +455,39 @@ class CowbotSessionService:
         if result.status >= 500:
             raise CowbotUnavailable("CowBot sign-in is unavailable")
         raise CowbotInvalidResponse("Unexpected CowBot sign-in response")
+
+    async def statement(self) -> Statement:
+        """Read only on explicit request. Discard responses after an account switch."""
+        async with self._lock():
+            await self._load_if_needed_locked()
+            current = self._session
+            if current is None or self._now_ms() >= current.expires_at_ms:
+                raise CowbotInvalidCredentials("Sign in to inspect usage")
+            epoch = self._auth_epoch
+            uid = current.account.uid
+            token = current.token.get_secret_value()
+
+        profile = await self._fetch_profile(uid, current.token)
+        if profile.kind != _OutcomeKind.ACTIVE:
+            raise CowbotUnavailable("Account verification unavailable")
+        totals = await self._send("GET", BILLING_PATH, token=token)
+        if totals.status != 200:
+            raise CowbotUnavailable("Billing unavailable")
+        usage = await self._send("GET", USAGE_PATH, token=token)
+        if usage.status != 200:
+            raise CowbotUnavailable("Usage unavailable")
+        async with self._lock():
+            if (self._auth_epoch != epoch or self._session is not current
+                    or self._now_ms() >= current.expires_at_ms):
+                raise CowbotInvalidCredentials("Account changed")
+            try:
+                return Statement(
+                    uid=uid,
+                    totals=Totals.model_validate_json(totals.body),
+                    usage=UsagePage.model_validate_json(usage.body),
+                )
+            except ValidationError:
+                raise CowbotInvalidResponse("Invalid account statement") from None
 
     async def status(self) -> SessionStatus:
         """Report display fields and state; never quota, balance or consent."""

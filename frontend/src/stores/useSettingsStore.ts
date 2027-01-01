@@ -26,7 +26,7 @@ const defaultSettings: AppSettings = {
   language: 'system',
 };
 
-const validLanguages: LanguageSetting[] = [
+export const validLanguages: LanguageSetting[] = [
   'system',
   'en',
   'zh-CN',

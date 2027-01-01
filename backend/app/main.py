@@ -27,6 +27,8 @@ from app.core.task_control import TaskControlService
 from app.core.asset_service import AssetService
 from app.api.custom_providers import router as custom_providers_router
 from app.api.cowbot_account import router as cowbot_account_router
+from app.api.agent_tasks import router as agent_tasks_router
+from app.api.agent_workspace import router as agent_workspace_router
 from app.api.workspace import router as workspace_router
 from app.storage.workspace_store import workspace_store
 from app.core.engine_service import EngineService
@@ -969,6 +971,8 @@ async def agent_chat_endpoint(req: AgentChatRequest) -> AgentChatResponse:
 async def agent_execute_proposal_endpoint(req: AgentExecuteProposalRequest) -> List[CreativeActionResult]:
     """Execute an approved Agent proposal under strict human-in-the-loop confirmation (M9)."""
     try:
+        if req.proposal_id != req.proposal.id:
+            raise PermissionError("Proposal identity does not match the reviewed plan.")
         return await agent_service.execute_proposal(req.proposal, project_id=req.project_id)
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -1053,6 +1057,8 @@ async def delete_cloud_credential(provider_id: str) -> dict[str, bool]:
 app.include_router(custom_providers_router)
 app.include_router(cowbot_account_router)
 app.include_router(workspace_router)
+app.include_router(agent_workspace_router)
+app.include_router(agent_tasks_router)
 
 
 # ---------------------------------------------------------------------------

@@ -459,22 +459,11 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                           <span>{ui("ui_local_comfyui_is_not_ready_or_models_are")}</span>
                         </div>
-                        <span className="text-[10px] text-amber-300/80">
-                          {ui("ui_you_can_switch_this_proposal_to_run_via")}</span>
-                        <div className="flex gap-1.5 mt-1">
-                          <button
-                            onClick={() => handleSendMessage(`Use Fal.ai to generate: ${msg.proposal!.parameters.prompt || msg.proposal!.title}`)}
-                            className="rounded bg-indigo-600/80 hover:bg-indigo-600 px-2 py-0.5 text-[10px] font-medium text-white transition-colors"
-                          >
-                            {ui("ui_switch_to_fal_ai")}</button>
-                          <button
-                            onClick={() => handleSendMessage(`Use SiliconFlow to generate: ${msg.proposal!.parameters.prompt || msg.proposal!.title}`)}
-                            className="rounded bg-indigo-600/80 hover:bg-indigo-600 px-2 py-0.5 text-[10px] font-medium text-white transition-colors"
-                          >
-                            {ui("ui_switch_to_siliconflow")}</button>
-                        </div>
                       </div>
                     )}
+                    {!['managed_comfyui', 'managed_webui'].includes(msg.proposal.target_engine) ? (
+                      <p role="status" className="text-xs text-secondary">{ui('ui_agent_spend_blocked')}</p>
+                    ) : (
                     <button
                       onClick={() => handleApproveAndRun(msg.proposal!)}
                       disabled={executingProposalId === msg.proposal.id || Boolean(msg.proposal.workflow_graph && !msg.proposal.workflow_graph.is_valid)}
@@ -492,6 +481,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                         </>
                       )}
                     </button>
+                    )}
                   </div>
                 </div>
               )}

@@ -33,7 +33,7 @@ def sanitize_filename(filename: Optional[str], default_ext: str = ".png") -> str
     """Sanitize filename to prevent directory traversal and illegal characters."""
     if not filename:
         return f"upload{default_ext}"
-    base = Path(filename).name
+    base = Path(filename.replace("\\", "/")).name
     # Remove any characters outside alphanumeric, dash, underscore, and dot
     clean = re.sub(r"[^a-zA-Z0-9_\-\.]", "_", base)
     if not clean or clean.startswith("."):

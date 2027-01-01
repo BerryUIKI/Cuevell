@@ -6,6 +6,7 @@ does not claim unconstrained natural-language understanding or arbitrary workflo
 """
 
 import asyncio
+from time import monotonic
 import json
 import logging
 import re
@@ -44,6 +45,7 @@ class AgentService:
         self.credential_manager = credential_manager
         self.creative_runner = creative_runner
         self.history_store = history_store
+        self._reviews: dict[str, tuple[float, str | None, AgentProposal]] = {}
         self._conversation_locks = [asyncio.Lock() for _ in range(16)]
         # In-memory conversation state: conversation_id -> list of AgentChatMessage
         self.conversations: Dict[str, List[AgentChatMessage]] = {}
@@ -114,7 +116,7 @@ class AgentService:
         return cleaned if cleaned else text
 
     def _detect_engine(self, text: str, preferred: Optional[str] = None) -> tuple[str, str]:
-        """Returns (engine_id, cost_disclaimer). Intelligently recommends Cloud if local engine is unconfigured."""
+        """Propose local execution unless the user requests a cloud plan."""
         lower = text.lower()
         if preferred:
             if preferred in ("fal_ai", "fal"):
@@ -133,12 +135,10 @@ class AgentService:
             return "managed_webui", "Local SD WebUI: Free local execution on your hardware"
 
         # Check if user has active cloud credentials (BYOK)
-        has_fal = False
         has_silicon = False
         if self.credential_manager:
             try:
                 from app.schemas.cloud import CloudProviderId
-                has_fal = bool(self.credential_manager.get_key(CloudProviderId.FAL))
                 has_silicon = bool(self.credential_manager.get_key(CloudProviderId.SILICONFLOW))
             except Exception:
                 pass
@@ -149,12 +149,7 @@ class AgentService:
                 return "siliconflow", "Cloud BYOK: Uses your configured SiliconFlow API key"
             return "fal_ai", "Cloud BYOK: Uses your configured Fal.ai API key"
 
-        # Default to managed ComfyUI for privacy & free local generation, or fall back to configured cloud key
-        if not self._is_comfyui_ready() and (has_fal or has_silicon):
-            if has_fal:
-                return "fal_ai", "Cloud BYOK (Auto-routed: Local ComfyUI is not running)"
-            return "siliconflow", "Cloud BYOK (Auto-routed: Local ComfyUI is not running)"
-
+        # A configured key does not authorize switching to a paid provider.
         return "managed_comfyui", "Local ComfyUI: Free local execution, 100% private"
 
     def _is_comfyui_ready(self) -> bool:
@@ -199,6 +194,11 @@ class AgentService:
             try:
                 response = await self._process_chat(req.model_copy(update={"conversation_id": conv_id}))
                 await self.history_store.save(conv_id, req.project_id, history)
+                if response.proposal:
+                    review = response.proposal.model_copy(deep=True)
+                    if len(self._reviews) >= 200:
+                        self._reviews.pop(next(iter(self._reviews)))
+                    self._reviews[review.id] = (monotonic() + 900, req.project_id, review)
                 return response
             finally:
                 self.conversations.pop(conv_id, None)
@@ -512,8 +512,26 @@ class AgentService:
             issues = "; ".join(proposal.workflow_graph.validation_issues) if proposal.workflow_graph.validation_issues else "Invalid graph"
             raise ValueError(f"Cannot execute invalid workflow proposal: {issues}. Recovery guidance: {guidance}")
 
+        review = self._reviews.get(proposal.id)
+        if not review or review[0] <= monotonic() or review[1] != project_id:
+            raise PermissionError("Request a new proposal in the current project.")
+        expected = review[2].model_copy(update={"approved": True})
+        if proposal != expected:
+            raise PermissionError("The proposal changed. Review a new plan.")
+        # Check the whole plan before dispatching even the first local step.
+        local = {"managed_comfyui", "managed_webui"}
+        if expected.target_engine not in local or any(
+            step.engine_id != expected.target_engine or step.parameters.get("connection_id")
+            for step in expected.chain_steps
+        ):
+            raise PermissionError(
+                "Agent cloud execution requires a separate verified spending grant."
+            )
         if not self.creative_runner:
             raise RuntimeError("CreativeRunner is not available on AgentService.")
+        # Consume before the first await. Never replay after an uncertain result.
+        del self._reviews[proposal.id]
+        proposal = expected
 
         results: List[CreativeActionResult] = []
         last_asset_id: Optional[str] = None

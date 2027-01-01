@@ -57,7 +57,7 @@ describe('NavRail', () => {
     const expected = PRIMARY_RAIL.filter((entry): entry is Exclude<typeof entry, 'divider'> => entry !== 'divider')
       .map((id) => UI_ENGLISH[ROUTE_META[id].labelKey as keyof typeof UI_ENGLISH]);
     expect(labels.slice(0, expected.length)).toEqual(expected);
-    expect(labels.length).toBe(expected.length + 1); // primary items + Settings (collapse toggle has no items-qualified aria-label)
+    expect(labels.slice(expected.length)).toEqual(['Models', 'Settings']);
     expect(labels[0]).toBe('Home');
     expect(nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('Home');
 
