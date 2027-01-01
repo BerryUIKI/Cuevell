@@ -26,7 +26,7 @@ it('reads memory on demand and refreshes after saving a private note', async () 
 it('saves a pinned brief before approving exactly one revision', async () => {
   const fetch = vi.mocked(fetchWithSession);
   const note = { id: 'n', revision: 2, enabled: true, body: 'Blue' };
-  const brief = { goal: 'Poster', planner: 'offline', project_id: null, model: null, images: 1, ratio: '1:1', notes: [{ id: 'n', revision: 2 }] };
+  const brief = { goal: 'Poster', planner: 'offline', corrections: 2, project_id: null, model: null, images: 1, ratio: '1:1', notes: [{ id: 'n', revision: 2 }] };
   const plan = { id: 't', revision: 3, brief, cursor: 0, status: 'review', outputs: [] };
   for (const body of [[], [note], plan, [note], { ...plan, status: 'completed', cursor: 1 }, [note]]) {
     fetch.mockResolvedValueOnce(Response.json(body));
@@ -82,4 +82,60 @@ it('reviews exact tool arguments before authorizing any document or image', asyn
   await screen.findByText('Approve one local image');
   expect(screen.getByText('Dawn in amber')).toBeTruthy();
   expect(fetch.mock.calls.filter(([, opts]) => opts?.method === 'POST')).toHaveLength(1);
+});
+
+it('holds an unreadable image and prepares a retry without authorizing rendering', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'art', revision: 5, status: 'attention', cursor: 1,
+    outputs: [{ step: 'image', status: 'succeeded', revision: 3, inspection: { readable: false, findings: ['Unreadable'] } }],
+    brief: { goal: 'Poster', model: 'local', notes: [], ratio: '1:1', images: 1, corrections: 2 },
+  };
+  for (const body of [[plan], [], { ...plan, status: 'review', revision: 6 }, []]) {
+    fetch.mockResolvedValueOnce(Response.json(body));
+  }
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  await screen.findByText('Unreadable');
+  expect(screen.queryByText('Accept with warnings')).toBeNull();
+  fireEvent.click(screen.getByText('Prepare another render'));
+  await screen.findByText('Approve one local image');
+  expect(JSON.parse(String(fetch.mock.calls[2][1]?.body)).action).toBe('retry');
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+
+it('resumes review, rechecks a correction and stops at the next image approval', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'resume', revision: 2, status: 'refining', cursor: 1, outputs: [],
+    brief: { goal: 'Poster', project_id: null, model: 'demo', notes: [], images: 1, ratio: '1:1', corrections: 2 },
+  };
+  const rounds = [{ result: 'corrected', revision: 2, findings: ['Missing ratio'] }];
+  for (const body of [[plan], [], { ...plan, revision: 3, rounds }, {
+    ...plan, revision: 4, status: 'review', rounds: [...rounds, { revision: 3, result: 'passed', findings: [] }],
+  }]) fetch.mockResolvedValueOnce(Response.json(body));
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  await screen.findByText('Approve one local image', {}, { timeout: 4000 });
+  expect(screen.getByText('Missing ratio')).toBeTruthy();
+  expect(screen.getByText(/Checks passed/)).toBeTruthy();
+  expect(fetch.mock.calls.slice(2).map(([, opts]) => JSON.parse(String(opts?.body)))).toEqual([
+    { action: 'check', revision: 2, project_id: null },
+    { action: 'check', revision: 3, project_id: null },
+  ]);
+});
+
+it('halts on an interrupted local check instead of repeatedly dispatching', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'interrupted', revision: 4, status: 'refining', cursor: 1, outputs: [],
+    brief: { goal: 'Cover', project_id: 'local', model: null, notes: [], corrections: 2 },
+  };
+  fetch.mockResolvedValueOnce(Response.json([plan])).mockResolvedValueOnce(Response.json([]))
+    .mockRejectedValueOnce(new Error('Offline'));
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  await screen.findByText(/Automatic review interrupted/, {}, { timeout: 3000 });
+  expect(screen.getByText('Check progress')).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(3);
 });

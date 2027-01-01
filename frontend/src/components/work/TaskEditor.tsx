@@ -29,6 +29,15 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
         <option value="brief">{ui('aw_brief')}</option>
       </Select>
       {brief.planner === 'llama' && <p className="text-secondary">{ui('aw_local_input')}</p>}
+      <div className="space-y-2 rounded-control bg-bg p-3">
+        <label htmlFor="agent-corrections" className="block font-medium">{ui('aw_quality')}</label>
+        <Select id="agent-corrections" value={brief.corrections ?? 0}
+          onChange={(e) => setBrief({ ...brief, corrections: Number(e.target.value) })}>
+          <option value={0}>{ui('aw_disabled')}</option>
+          {[1, 2, 3].map((n) => <option key={n} value={n}>{ui('aw_limit', { n })}</option>)}
+        </Select>
+        {!!brief.corrections && <p className="text-xs text-secondary">{ui('aw_quality_hint')}</p>}
+      </div>
       <p className="text-secondary">{ui('aw_policy')}</p>
       <div className="flex flex-wrap gap-2">
         <Select aria-label={ui('aw_model')} value={brief.model ?? ''}
