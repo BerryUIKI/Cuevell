@@ -177,6 +177,12 @@ async def test_agent_execution_gate_approved_succeeds(monkeypatch):
     assert results[0]["task_id"] == "agent-run-123"
     assert results[0]["asset_id"] == "asset-gen-001"
     assert mock_execute.called
+    replay = client.post(
+        "/api/v1/agent/execute",
+        json={"proposal_id": proposal["id"], "proposal": proposal},
+    )
+    assert replay.status_code == 403
+    mock_execute.assert_awaited_once()
 
 
 @pytest.mark.asyncio

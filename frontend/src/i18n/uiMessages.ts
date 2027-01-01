@@ -431,6 +431,7 @@ export const UI_ENGLISH = {
   "ui_switch_to_fal_ai": "Switch to Fal.ai",
   "ui_switch_to_siliconflow": "Switch to SiliconFlow",
   "ui_executing_plan": "Executing Plan...",
+  ui_agent_spend_blocked: 'Cloud execution requires separate spending approval. This plan is available for review only.',
   "ui_approve_run": "Approve & Run",
   "ui_formulating_transparent_action_plan": "Formulating transparent action plan...",
   "ui_message_to_creative_assistant": "Message to Creative Assistant",
