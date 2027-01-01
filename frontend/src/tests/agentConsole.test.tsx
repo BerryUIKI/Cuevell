@@ -44,3 +44,22 @@ it('saves a pinned brief before approving exactly one revision', async () => {
     ['/api/v1/agent/workspace/tasks/t', { project_id: null, revision: 3, action: 'approve' }],
   ]);
 });
+
+it('opens Agent tasks independently of the global queue and blocks approval for revoked memory', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'paused', revision: 4, status: 'paused', cursor: 0, outputs: [],
+    brief: { goal: 'Paused task', notes: [{ id: 'source', revision: 1 }] },
+  };
+  for (const body of [[plan], [], { ...plan, status: 'review', revision: 5 }, []]) {
+    fetch.mockResolvedValueOnce(Response.json(body));
+  }
+  render(<><button>Tasks</button><WorkView /></>);
+  fireEvent.click(screen.getByRole('button', { name: 'Agent tasks' }));
+  fireEvent.click(await screen.findByText('Return to review'));
+  const approve = await screen.findByRole('button', { name: 'Approve brief' });
+  expect((approve as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(approve);
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual({ action: 'resume', project_id: null, revision: 4 });
+});

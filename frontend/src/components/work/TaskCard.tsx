@@ -30,14 +30,20 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
         <time dateTime={plan.updated_at}>{new Date(plan.updated_at).toLocaleString()}</time>
       </header>
       <h2 className="whitespace-pre-wrap break-words text-base font-semibold">{brief.goal}</h2>
-      <p>{ui('aw_steps', { done: String(cursor), total: String(count) })}
+      <p>{ui(plan.outputs[plan.outputs.length - 1]?.step === 'manual' ? 'aw_automatic' : 'aw_steps', { done: String(cursor), total: String(count) })}
         {brief.model && <span className="break-all"> · {brief.images} × {brief.ratio} · {brief.model}</span>}
       </p>
       {bodies?.map((body, index) => <blockquote key={index} className="break-words border-l-2 border-line pl-3 text-secondary">{body}</blockquote>)}
       {!bodies && !closed && <p role="alert" className="text-danger">{ui('aw_changed')}</p>}
       {plan.outputs.map((output, i) => (
         <section key={i} className="space-y-2 rounded-control bg-bg p-3">
-          <p className="break-all text-xs text-secondary">{output.step} · {output.status} · {output.revision} {output.run_id}</p>
+          <p className="break-all text-xs text-secondary">
+            {ui('aw_output', {
+              step: ui(output.step === 'brief' ? 'aw_brief' : output.step === 'image' ? 'aw_image' : 'aw_manual'),
+              status: output.status === 'completed' ? ui('aw_completed') : output.status,
+              revision: output.revision,
+            })} {output.run_id}
+          </p>
           {output.text && <>
             <pre className="whitespace-pre-wrap break-words font-sans">{output.text}</pre>
             <a className="underline" download={plan.id + '-' + i + '.md'}
