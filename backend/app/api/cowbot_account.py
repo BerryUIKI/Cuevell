@@ -23,6 +23,7 @@ from app.core.cowbot_session import (
     CowbotUnavailable,
     cowbot_session_service,
 )
+from app.schemas.cowbot_billing import Statement
 from app.schemas.cowbot_session import LoginRequest, LogoutResult, SessionStatus
 
 
@@ -113,3 +114,14 @@ async def account_login(request: LoginRequest) -> SessionStatus:
 async def account_logout() -> LogoutResult:
     """Clear local authority first, then report whether remote revocation confirmed."""
     return await session_service().logout()
+
+
+@router.get("/statement")
+async def account_statement(response: Response) -> Statement:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await session_service().statement()
+    except CowbotInvalidCredentials:
+        raise HTTPException(401, "Sign in to review usage") from None
+    except CowbotSessionError:
+        raise HTTPException(503, "Account statement unavailable") from None
