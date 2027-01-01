@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useUiText } from '../../i18n/useUiText';
 import { assetContentUrl, listWorkspaceAssets, useVisibleRefresh, type WorkspaceAsset } from '../../api/workspace';
+import { MediaActions } from './MediaActions';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/Segmented';
 import { formatRelativeTime } from '../../i18n/format';
@@ -99,6 +100,7 @@ export function MediaView() {
                 {asset.width && asset.height ? (
                   <p className="px-[3px] font-data text-xs text-secondary">{ui('ui_assets_dimensions', { width: asset.width, height: asset.height })}</p>
                 ) : null}
+                <MediaActions asset={asset} />
               </figure>
             );
           })}

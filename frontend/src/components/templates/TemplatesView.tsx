@@ -25,7 +25,7 @@ export function TemplatesView() {
           const prompt = ui(text, { subject: subject.trim() || ui('ui_template_example') });
           return (
             <article key={id} className="flex flex-col gap-4 rounded-card border border-line bg-panel p-5">
-              <small className="font-data text-secondary">{id} · v{version}</small>
+              <small className="font-data text-secondary">{ui('ui_template_version', { id, version })}</small>
               <h2 className="text-lg font-medium text-text">{ui(title)}</h2>
               <p className="flex-1 break-words text-sm leading-relaxed text-secondary">{prompt}</p>
               <Button onClick={() => openDraft(ui(title), prompt)}>{ui('ui_template_open')}</Button>
