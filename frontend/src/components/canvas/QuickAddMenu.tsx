@@ -1,3 +1,4 @@
+import { textInput } from './textInput';
 import { useUiText } from '../../i18n/useUiText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -85,23 +86,7 @@ const FALLBACK_NODES: NodeDefinition[] = [
       },
     ],
   },
-  {
-    type: 'input.text',
-    title: 'Text Input',
-    category: 'input',
-    description: 'Raw text or prompt input block',
-    inputs: [],
-    outputs: [{ id: 'text', name: 'Text Output', type: 'string' }],
-    parameters: [
-      {
-        name: 'value',
-        label: 'Prompt / Text',
-        type: 'textarea',
-        default: '',
-        description: 'Enter text or prompt',
-      },
-    ],
-  },
+  textInput,
   {
     type: 'image.comfy.txt2img',
     title: 'Local ComfyUI Txt2Img',
