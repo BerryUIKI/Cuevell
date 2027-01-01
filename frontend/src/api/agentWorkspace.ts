@@ -12,6 +12,7 @@ export type Planner = 'offline' | 'llama' | 'brief';
 export interface Brief {
   planner?: Planner;
   corrections?: number;
+  background?: boolean;
   project_id: string | null;
   goal: string;
   model: string | null;

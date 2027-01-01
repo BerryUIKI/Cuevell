@@ -36,6 +36,11 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
           <option value={0}>{ui('aw_disabled')}</option>
           {[1, 2, 3].map((n) => <option key={n} value={n}>{ui('aw_limit', { n })}</option>)}
         </Select>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" checked={brief.background ?? false}
+            onChange={(e) => setBrief({ ...brief, background: e.target.checked })} />
+          {ui('aw_background')}
+        </label>
         {!!brief.corrections && <p className="text-xs text-secondary">{ui('aw_quality_hint')}</p>}
       </div>
       <p className="text-secondary">{ui('aw_policy')}</p>

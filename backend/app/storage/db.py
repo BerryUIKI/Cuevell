@@ -155,6 +155,10 @@ class DatabaseManager:
             CREATE INDEX IF NOT EXISTS idx_agent_plans_project
                 ON agent_plans(project_id, updated_at);
 
+            CREATE INDEX IF NOT EXISTS idx_agent_background ON agent_plans(updated_at)
+                WHERE json_extract(content, '$.brief.background') = 1
+                AND json_extract(content, '$.status') IN ('running', 'refining');
+
             CREATE TABLE IF NOT EXISTS agent_notes (
                 id TEXT PRIMARY KEY,
                 project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,

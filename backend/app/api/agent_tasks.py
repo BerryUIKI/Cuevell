@@ -34,6 +34,7 @@ class Brief(BaseModel):
     project_id: Key | None = None
     goal: Text
     planner: Mode = "brief"
+    background: bool = False
     corrections: int = Field(default=0, ge=0, le=3)
     notes: list[Pin] = Field(default_factory=list, max_length=8)
     model: Key | None = None
@@ -268,8 +269,29 @@ async def refine(plan: Plan) -> Plan:
     return await save(plan)
 
 
+@router.get("/{task_id}")
+async def task_snapshot(task_id: str, project_id: str | None = None) -> Plan:
+    return await load(task_id, project_id)
+
+
+_checking: set[str] = set()
+
+
 @router.post("/{task_id}")
 async def transition(task_id: str, command: Command) -> Plan:
+    if command.action != "check":
+        return await apply_command(task_id, command)
+    # A manual refresh and the local worker must not start duplicate model reviews.
+    if task_id in _checking:
+        return await load(task_id, command.project_id)
+    _checking.add(task_id)
+    try:
+        return await apply_command(task_id, command)
+    finally:
+        _checking.discard(task_id)
+
+
+async def apply_command(task_id: str, command: Command) -> Plan:
     plan = await load(task_id, command.project_id)
     if plan.revision != command.revision:
         raise HTTPException(409, "Review the current task revision")
