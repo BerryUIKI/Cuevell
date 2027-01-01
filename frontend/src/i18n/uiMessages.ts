@@ -1,12 +1,14 @@
+import { agentWorkspace } from "./agentWorkspace";
 /** Primary-workflow messages. Untranslated preview locales fall back to English. */
 export const UI_ENGLISH = {
   ui_agent_brief_title: 'What would you like to achieve?',
-  ui_agent_brief_scope: 'This brief stays in this window until reload or close. Task execution is unavailable.',
+  ui_agent_brief_scope: 'Unsent drafts stay in this window until reload or close.',
   ui_agent_goal: 'Task brief',
   ui_agent_goal_hint: 'Describe the goal, references and deliverables…',
   ui_agent_brief_ready: 'Local draft · Nothing sent',
   ui_agent_brief_empty: 'Write a goal to start a draft.',
   saveProjectCopy: 'Save local edits as a copy',
+  ...agentWorkspace,
   ui_engine_endpoint_unavailable: 'The configured engine endpoint is unavailable or invalid. Check the connection settings.',
   ui_external_engine_manual_start: 'Start this external engine outside Berry, then refresh its connection. Berry does not control external processes.',
   downloadRemaining: "{duration} remaining",
