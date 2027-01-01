@@ -82,3 +82,46 @@ async def test_memory_change_blocks_dispatch(workspace: DatabaseManager) -> None
     with pytest.raises(HTTPException):
         await tasks.transition(plan.id, tasks.Command(action="approve", revision=1))
     assert not (await tasks.load(plan.id, None)).outputs
+
+
+@pytest.mark.asyncio
+async def test_recover_child_and_recheck_permissions(
+    workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from app.core.creative_tasks import CreativeTaskService
+    from app.schemas.creative import CreativeActionResult, CreativeActionRequest
+    from app.storage.task_store import TaskStore
+
+    queue = CreativeTaskService(TaskStore(workspace))
+    monkeypatch.setattr(tasks, "creative_tasks", queue)
+    monkeypatch.setattr(tasks, "local_ready", lambda: True)
+
+    async def execute(req: CreativeActionRequest, run_id: str) -> CreativeActionResult:
+        assert req.connection_id == "managed_comfyui"
+        assert req.prompt == "Poster\nSunlight"
+        return CreativeActionResult(task_id=run_id, success=True, asset_id="image")
+
+    runner = AsyncMock(side_effect=execute)
+    monkeypatch.setattr(tasks.creative_runner, "execute", runner)
+    note = await api.create_note(api.NoteInput(body="Sunlight"))
+    plan = await tasks.create(tasks.Brief(
+        goal="Poster", model="demo.safetensors", images=2,
+        notes=[api.Pin(id=note.id, revision=1)],
+    ))
+    await tasks.transition(plan.id, tasks.Command(action="approve", revision=1))
+    cmd = tasks.Command(action="approve", revision=2)
+    results = await asyncio.gather(
+        tasks.transition(plan.id, cmd), tasks.transition(plan.id, cmd), return_exceptions=True
+    )
+    assert sum(isinstance(result, HTTPException) for result in results) == 1
+    await asyncio.gather(*list(queue._workers.values()))
+    await workspace.close()
+    restored = await tasks.transition(plan.id, tasks.Command(action="check", revision=3))
+    assert restored.outputs[-1].asset_id == "image"
+    await api.delete_note(note.id, 1)
+    with pytest.raises(HTTPException):
+        await tasks.transition(plan.id, tasks.Command(action="approve", revision=4))
+    runner.assert_awaited_once()

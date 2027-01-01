@@ -41,7 +41,10 @@ class CreativeTaskService:
             return CreativeActionResult.model_validate(task.outputs)
         return CreativeActionResult(success=False, task_id=task_id, error_message=task.error or task.status)
 
-    async def submit(self, request: CreativeActionRequest, executor: CreativeExecutor) -> str:
+    async def submit(
+        self, request: CreativeActionRequest, executor: CreativeExecutor,
+        *, reservation: uuid.UUID | None = None,
+    ) -> str:
         if len(self._cancellations) >= self.capacity:
             raise CreativeQueueFull("Creation queue is full. Wait for an active task or cancel queued work before retrying.")
         request = request.model_copy(deep=True)
@@ -52,7 +55,7 @@ class CreativeTaskService:
             plan = await run_blocking(resolve_execution_plan, request)
             for field in ("provider_revision", "credential_revision", "dependency_revision"):
                 setattr(request, field, plan.custom_identity[field])
-        task_id = f"task_{uuid.uuid4()}"
+        task_id = f"task_{reservation or uuid.uuid4()}"
         cancel = asyncio.Event()
         task_registry.register_task(task_id, "creative_action", cancel, {"action": request.action.value}, status="queued")
         self._cancellations[task_id] = cancel

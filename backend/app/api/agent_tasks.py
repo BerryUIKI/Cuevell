@@ -7,6 +7,13 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.creative_tasks import CreativeQueueFull, creative_tasks
+from app.core.workers import run_blocking
+from app.runners.creative_runner import creative_runner
+from app.runtime.engine_manager import engine_manager
+from app.schemas.creative import CreativeActionRequest, CreativeActionResult, CreativeActionType
+from app.schemas.engine import EngineOwnership, EngineStatus, EngineType
+from app.storage.task_store import TERMINAL_STATUSES
 from app.api import agent_workspace as memory
 from app.api.agent_workspace import Key, Pin, Revision
 
@@ -115,6 +122,74 @@ async def create(brief: Brief) -> Plan:
     return plan
 
 
+def local_ready() -> bool:
+    engine = engine_manager.get_engine("managed_comfyui")
+    return bool(
+        engine and engine.ownership == EngineOwnership.MANAGED
+        and engine.status == EngineStatus.RUNNING
+        and engine.engine_type == EngineType.COMFYUI
+        and engine.endpoint_url.startswith("http://127.0.0.1:")
+        and engine.endpoint_url.split(":")[-1].isdigit()
+        and engine.endpoint_url.count(":") == 2
+    )
+
+
+async def render(plan: Plan, notes: list[str]) -> Plan:
+    if not plan.brief.model or not await run_blocking(local_ready):
+        raise HTTPException(409, "Start the managed local engine. Cloud fallback is disabled.")
+    token = uuid4()
+    request = CreativeActionRequest(
+        project_id=plan.brief.project_id,
+        action=CreativeActionType.TXT2IMG,
+        prompt="\n".join([plan.brief.goal, *notes]),
+        connection_id="managed_comfyui",
+        model=plan.brief.model,
+        aspect_ratio=plan.brief.ratio,
+        seed=token.int % (2**31),
+    )
+    plan.outputs.append(Output(step="image", revision=plan.revision,
+                               run_id=f"task_{token}", status="queued"))
+    plan.status = "running"
+    await save(plan)
+
+    async def guarded(req: CreativeActionRequest, run_id: str) -> CreativeActionResult:
+        current = await load(plan.id, plan.brief.project_id)
+        if current.revision != plan.revision or current.status != "running":
+            raise PermissionError("Task changed before dispatch")
+        if not await run_blocking(local_ready):
+            raise PermissionError("Local engine unavailable")
+        await validate(current.brief)
+        return await creative_runner.execute(req, run_id)
+
+    try:
+        await creative_tasks.submit(request, guarded, reservation=token)
+    except CreativeQueueFull:
+        plan.status = "review"
+        plan.outputs[-1].status = "queue-full"
+        return await save(plan)
+    return plan
+
+
+async def reconcile(plan: Plan) -> Plan:
+    output = plan.outputs[-1]
+    task = await creative_tasks.store.get_task(output.run_id or "")
+    if task is None:
+        # Never infer a safe retry from a missing or delayed queue record.
+        raise HTTPException(409, "Run unconfirmed. Check again before taking action.")
+    if task.status not in TERMINAL_STATUSES:
+        return plan
+    output.status = task.status
+    output.asset_id = task.outputs.get("asset_id")
+    if task.status in ("cached", "succeeded") and output.asset_id:
+        plan.cursor += 1
+        plan.status = "completed" if plan.cursor > plan.brief.images else "review"
+    elif task.status in ("interrupted", "outcome-unknown"):
+        plan.status = "blocked"
+    else:
+        plan.status = "paused"
+    return await save(plan)
+
+
 @router.post("/{task_id}")
 async def transition(task_id: str, command: Command) -> Plan:
     plan = await load(task_id, command.project_id)
@@ -123,8 +198,14 @@ async def transition(task_id: str, command: Command) -> Plan:
     action, status = command.action, plan.status
     if status in ("stopped", "completed"):
         raise HTTPException(409, "Task already closed")
+    if action == "check" and status in ("running", "blocked"):
+        return await reconcile(plan)
     if action == "stop":
         plan.status = "stopped"
+        await save(plan)
+        if status == "running":
+            await creative_tasks.cancel(plan.outputs[-1].run_id or "")
+        return plan
     elif action == "pause" and status == "review":
         plan.status = "paused"
     elif action == "resume" and status in ("paused", "manual"):
@@ -144,7 +225,7 @@ async def transition(task_id: str, command: Command) -> Plan:
     elif action == "approve" and status == "review":
         notes = await validate(plan.brief)
         if plan.cursor:
-            raise HTTPException(409, "Image execution unavailable")
+            return await render(plan, notes)
         sections = ["# Creative brief", plan.brief.goal]
         if notes:
             sections.extend(["## Selected direction", *notes])
