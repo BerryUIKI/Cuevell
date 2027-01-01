@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { resolveNotes, type Brief, type Note } from '../../api/agentWorkspace';
+import { resolveNotes, type Brief, type Note, type Planner } from '../../api/agentWorkspace';
 import { useUiText } from '../../i18n/useUiText';
 import { localModelAvailable, localModelFilename, useCreationSetupStore } from '../../stores/useCreationSetupStore';
 import { Button } from '../ui/Button';
@@ -22,6 +22,13 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
     <section className="space-y-4 rounded-card border border-line bg-panel p-5 text-sm">
       <TextArea value={brief.goal} aria-label={ui('ui_agent_goal')} maxLength={4000}
         onChange={(e) => setBrief({ ...brief, goal: e.target.value })} />
+      <Select aria-label={ui('aw_planner')} value={brief.planner ?? 'brief'}
+        onChange={(e) => setBrief({ ...brief, planner: e.target.value as Planner })}>
+        <option value="offline">{ui('aw_offline')}</option>
+        <option value="llama">{ui('aw_llama')}</option>
+        <option value="brief">{ui('aw_brief')}</option>
+      </Select>
+      {brief.planner === 'llama' && <p className="text-secondary">{ui('aw_local_input')}</p>}
       <p className="text-secondary">{ui('aw_policy')}</p>
       <div className="flex flex-wrap gap-2">
         <Select aria-label={ui('aw_model')} value={brief.model ?? ''}
