@@ -38,6 +38,7 @@ import { NativeView } from './components/native/NativeView';
 import { MediaView } from './components/assets/MediaView';
 import { AssetsView } from './components/assets/AssetsView';
 import { TemplatesView } from './components/templates/TemplatesView';
+import { AgentAlerts } from './components/work/AgentAlerts';
 import { WorkView } from './components/work/WorkView';
 import { useCanvasStore } from './stores/useCanvasStore';
 import { useCreativeStore } from './stores/useCreativeStore';
@@ -443,7 +444,7 @@ export default function App() {
             {activeView === 'chat' && <ChatView />}
             {activeView === 'native' && <NativeView />}
             {activeView === 'canvas' && canvasWorkspace}
-            {activeView === 'work' && <WorkView />}
+            {activeView === 'work' && <WorkView key={route.raw} focusId={route.query.get('task')} />}
             {activeView === 'media' && <div className="min-h-0 flex-1 overflow-auto"><MediaView /></div>}
             {activeView === 'templates' && <TemplatesView />}
             {activeView === 'assets' && <AssetsView />}
@@ -484,6 +485,7 @@ export default function App() {
         )}
       </div>
 
+      <AgentAlerts key={projectId ?? ''} project={projectId ?? null} />
       <StatusBar backendOnline={backendOnline} />
 
       {shellDialog === 'search' && <SearchDialog onClose={() => setShellDialog(null)} />}
