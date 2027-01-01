@@ -159,6 +159,20 @@ class DatabaseManager:
                 WHERE json_extract(content, '$.brief.background') = 1
                 AND json_extract(content, '$.status') IN ('running', 'refining');
 
+            CREATE TABLE IF NOT EXISTS agent_alerts (
+                task_id TEXT PRIMARY KEY REFERENCES agent_plans(id) ON DELETE CASCADE,
+                revision INTEGER NOT NULL
+            );
+            CREATE TRIGGER IF NOT EXISTS notify_agent_change AFTER UPDATE OF content ON agent_plans
+            BEGIN
+                DELETE FROM agent_alerts WHERE task_id=NEW.id;
+                INSERT INTO agent_alerts(task_id, revision)
+                SELECT NEW.id, NEW.revision
+                WHERE json_extract(NEW.content, '$.status') IN ('completed', 'attention', 'blocked')
+                   OR (json_extract(NEW.content, '$.status') = 'review'
+                       AND json_extract(OLD.content, '$.status') IN ('running', 'refining'));
+            END;
+
             CREATE TABLE IF NOT EXISTS agent_notes (
                 id TEXT PRIMARY KEY,
                 project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
