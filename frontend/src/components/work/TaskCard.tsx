@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { DocumentActions } from './DocumentActions';
 import { TextArea } from '../ui/Field';
 
-export type Action = 'approve' | 'pause' | 'resume' | 'takeover' | 'deliver' | 'stop' | 'check';
+export type Action = 'retry' | 'accept' | 'approve' | 'pause' | 'resume' | 'takeover' | 'deliver' | 'stop' | 'check';
 
 interface Props {
   plan: Plan;
@@ -21,7 +21,10 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
   const { brief, status, cursor, calls = [] } = plan;
   const bodies = resolveNotes(brief.notes, notes);
   const review = status === 'review';
-  const editable = review || status === 'paused' || status === 'manual';
+  const attention = status === 'attention';
+  const refining = status === 'refining';
+  const imageIssue = attention && plan.outputs[plan.outputs.length - 1]?.inspection;
+  const editable = review || attention || status === 'paused' || status === 'manual';
   const closed = status === 'completed' || status === 'stopped';
   const count = brief.model ? brief.images + 1 : 1;
   return (
@@ -34,6 +37,16 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
       <p>{ui(plan.outputs[plan.outputs.length - 1]?.step === 'manual' ? 'aw_automatic' : 'aw_steps', { done: String(cursor), total: String(count) })}
         {brief.model && <span className="break-all"> · {brief.images} × {brief.ratio} · {brief.model}</span>}
       </p>
+      {!!brief.corrections && !closed && !cursor && <p className="text-xs text-secondary">
+        {ui('aw_review_terms', { n: brief.corrections })}
+      </p>}
+      {!!plan.rounds?.length && <section className="space-y-2 border-l-2 border-line pl-3">
+        <h3 className="font-semibold">{ui('aw_history')}</h3>
+        {plan.rounds.map((round) => <div key={round.revision}>
+          <p>{ui('aw_round', { revision: round.revision, result: ui(`aw_${round.result}`) })}</p>
+          {round.findings.map((finding, i) => <p key={i} className="break-words text-xs text-secondary">{finding}</p>)}
+        </div>)}
+      </section>}
       {bodies?.map((body, index) => <blockquote key={index} className="break-words border-l-2 border-line pl-3 text-secondary">{body}</blockquote>)}
       {!bodies && !closed && <p role="alert" className="text-danger">{ui('aw_changed')}</p>}
       {!!calls.length && !closed && !cursor && (
@@ -69,6 +82,7 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
               href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(output.text)}>{ui('aw_download')}</a>
             <DocumentActions title={ui(`aw_${output.step}`)} text={output.text} prompt={output.step === 'prompt'} />
           </>}
+          {output.inspection && <p className="text-sm">{output.inspection.findings.join(' ') || ui('aw_passed')}</p>}
           {output.asset_id && <AgentImage key={output.asset_id} id={output.asset_id} project={brief.project_id} />}
         </section>
       ))}
@@ -78,12 +92,14 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
         {review && <Button variant="primary" disabled={!bodies} onClick={() => act('approve')}>
           {ui(cursor ? 'aw_approve_image' : calls.length ? 'aw_approve_tools' : 'aw_approve_brief')}
         </Button>}
-        {review && <Button onClick={() => act('pause')}>{ui('aw_pause')}</Button>}
-        {(status === 'paused' || status === 'manual') && <Button onClick={() => act('resume')}>{ui('aw_resume')}</Button>}
+        {attention && (!imageIssue || imageIssue.readable) && <Button disabled={!bodies} onClick={() => act('accept')}>{ui('aw_accept')}</Button>}
+        {imageIssue && <Button onClick={() => act('retry')}>{ui('aw_retry')}</Button>}
+        {(review || refining) && <Button onClick={() => act('pause')}>{ui('aw_pause')}</Button>}
+        {(status === 'paused' || status === 'manual') && <Button onClick={() => act('resume')}>{ui(plan.pending ? 'aw_continue' : 'aw_resume')}</Button>}
         {editable && <Button onClick={revise}>{ui('aw_edit')}</Button>}
-        {(review || status === 'paused') && <Button onClick={() => act('takeover')}>{ui('aw_takeover')}</Button>}
+        {(review || attention || refining || status === 'paused') && <Button onClick={() => act('takeover')}>{ui('aw_takeover')}</Button>}
         {status === 'manual' && <Button disabled={!delivery.trim()} onClick={() => act('deliver', delivery)}>{ui('aw_deliver')}</Button>}
-        {!editable && <Button onClick={() => act('check')}>{ui('aw_check')}</Button>}
+        {(status === 'blocked' || status === 'running') && <Button onClick={() => act('check')}>{ui('aw_check')}</Button>}
         <Button variant="ghost" onClick={() => { if (window.confirm(ui('aw_confirm_stop'))) act('stop'); }}>{ui('aw_stop')}</Button>
       </div>}
     </article>

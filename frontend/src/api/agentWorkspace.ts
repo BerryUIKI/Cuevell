@@ -11,6 +11,7 @@ export type Tool = 'prompt' | 'shot_list' | 'checklist';
 export type Planner = 'offline' | 'llama' | 'brief';
 export interface Brief {
   planner?: Planner;
+  corrections?: number;
   project_id: string | null;
   goal: string;
   model: string | null;
@@ -21,11 +22,15 @@ export interface Brief {
 export interface Plan extends Pin {
   brief: Brief;
   calls?: Array<{ tool: Tool; items: string[] }>;
-  status: 'review' | 'running' | 'manual' | 'paused' | 'completed' | 'blocked' | 'stopped';
+  attempts?: number;
+  pending?: 'attention' | 'refining' | null;
+  rounds?: Array<{ revision: number; findings: string[]; result: 'passed' | 'corrected' | 'attention' | 'accepted' }>;
+  status: 'refining' | 'attention' | 'review' | 'running' | 'manual' | 'paused' | 'completed' | 'blocked' | 'stopped';
   cursor: number;
   updated_at: string;
   created_at: string;
   outputs: Array<{ step: Tool | 'brief' | 'image' | 'manual'; revision: number; status: string; text: string | null;
+    inspection?: { readable: boolean; findings: string[] } | null;
     asset_id: string | null; run_id: string | null }>;
 }
 
