@@ -230,3 +230,37 @@ async def test_stop_during_correction_discards_late_result(
         await tasks.transition(plan.id, tasks.Command(action="check", revision=2))
     stopped = await tasks.load(plan.id, None)
     assert stopped.status == "stopped" and not stopped.rounds
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("readable", [True, False])
+async def test_image_review_never_implicitly_rerenders(
+    workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch, readable: bool,
+) -> None:
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    plan = await tasks.create(tasks.Brief(goal="Poster", model="demo", corrections=1))
+    plan.cursor = 1
+    plan.status = "running"
+    plan.outputs.append(tasks.Output(step="image", revision=1, run_id="one"))
+    await tasks.save(plan)
+    result = SimpleNamespace(status="succeeded", outputs={"asset_id": "art"})
+    monkeypatch.setattr(tasks.creative_tasks.store, "get_task", AsyncMock(return_value=result))
+    inspection = tasks.ImageReview(readable=readable, findings=["Blank or unavailable"])
+    monkeypatch.setattr(tasks, "review_image", AsyncMock(return_value=inspection))
+    render = AsyncMock()
+    monkeypatch.setattr(tasks, "render", render)
+    plan = await tasks.transition(plan.id, tasks.Command(action="check", revision=2))
+    assert plan.status == "attention" and plan.cursor == 1
+    await workspace.close()
+    if readable:
+        done = await tasks.transition(plan.id, tasks.Command(action="accept", revision=3))
+        assert done.status == "completed" and done.cursor == 2
+    else:
+        with pytest.raises(HTTPException):
+            await tasks.transition(plan.id, tasks.Command(action="accept", revision=3))
+        retry = await tasks.transition(plan.id, tasks.Command(action="retry", revision=3))
+        assert retry.status == "review" and retry.cursor == 1
+        assert retry.outputs[-1].status == "rejected"
+    render.assert_not_called()
