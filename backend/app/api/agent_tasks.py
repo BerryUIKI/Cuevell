@@ -8,6 +8,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.agent_quality import evaluate
 from app.core.agent_planner import Mode, ToolCall, propose
 from app.core.creative_tasks import CreativeQueueFull, creative_tasks
 from app.core.workers import run_blocking
@@ -32,6 +33,7 @@ class Brief(BaseModel):
     project_id: Key | None = None
     goal: Text
     planner: Mode = "brief"
+    corrections: int = Field(default=0, ge=0, le=3)
     notes: list[Pin] = Field(default_factory=list, max_length=8)
     model: Key | None = None
     images: int = Field(default=1, ge=1, le=4)
@@ -48,12 +50,21 @@ class Output(BaseModel):
     status: str = "completed"
 
 
+class QualityRound(BaseModel):
+    revision: int
+    findings: list[str]
+    result: Literal["passed", "corrected", "attention", "accepted"]
+
+
 class Plan(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid4()))
     revision: int = 1
     brief: Brief
     calls: list[ToolCall] = Field(default_factory=list)
-    status: Literal["review", "running", "paused", "manual", "stopped", "completed", "blocked"] = "review"
+    rounds: list[QualityRound] = Field(default_factory=list)
+    pending: Literal["refining", "attention"] | None = None
+    attempts: int = 0
+    status: Literal["refining", "attention", "review", "running", "paused", "manual", "stopped", "completed", "blocked"] = "review"
     outputs: list[Output] = Field(default_factory=list)
     created_at: str = Field(default_factory=now)
     updated_at: str = Field(default_factory=now)
@@ -64,7 +75,7 @@ class Command(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     project_id: Key | None = None
     revision: Revision
-    action: Literal["approve", "pause", "resume", "takeover", "deliver", "stop", "revise", "check"]
+    action: Literal["accept", "approve", "pause", "resume", "takeover", "deliver", "stop", "revise", "check"]
     replacement: Brief | None = None
     delivery: Text | None = None
 
@@ -208,6 +219,43 @@ async def reconcile(plan: Plan) -> Plan:
     return await save(plan)
 
 
+def finish_documents(plan: Plan) -> None:
+    plan.pending = None
+    plan.status = "review" if plan.brief.model else "completed"
+
+
+async def refine(plan: Plan) -> Plan:
+    brief = plan.brief
+    await validate(brief)
+    try:
+        review = await evaluate(brief.planner, brief.goal, brief.ratio, plan.calls)
+    except (ValueError, TypeError, KeyError, IndexError, httpx.HTTPError):
+        plan.pending = plan.status = "attention"
+        plan.rounds.append(QualityRound(
+            revision=plan.revision, findings=["Local review unavailable or invalid."], result="attention"
+        ))
+        return await save(plan)
+    await validate(brief)
+    change = review.replacement
+    record = QualityRound(revision=plan.revision, findings=review.findings, result="passed")
+    if not review.findings:
+        finish_documents(plan)
+    elif not change or change.calls == plan.calls or plan.attempts >= brief.corrections:
+        record.result = "attention"
+        plan.pending = plan.status = "attention"
+    else:
+        record.result = "corrected"
+        plan.attempts += 1
+        for previous, updated in zip(plan.calls, change.calls, strict=True):
+            if updated != previous:
+                plan.outputs.append(Output(
+                    step=updated.tool, revision=plan.revision, text=updated.document()
+                ))
+        plan.calls = change.calls
+    plan.rounds.append(record)
+    return await save(plan)
+
+
 @router.post("/{task_id}")
 async def transition(task_id: str, command: Command) -> Plan:
     plan = await load(task_id, command.project_id)
@@ -216,6 +264,13 @@ async def transition(task_id: str, command: Command) -> Plan:
     action, status = command.action, plan.status
     if status in ("stopped", "completed"):
         raise HTTPException(409, "Task already closed")
+    if action == "check" and status == "refining":
+        return await refine(plan)
+    if action == "accept" and status == "attention":
+        await validate(plan.brief)
+        plan.rounds.append(QualityRound(revision=plan.revision, findings=[], result="accepted"))
+        finish_documents(plan)
+        return await save(plan)
     if action == "check" and status in ("running", "blocked"):
         return await reconcile(plan)
     if action == "stop":
@@ -224,20 +279,22 @@ async def transition(task_id: str, command: Command) -> Plan:
         if status == "running":
             await creative_tasks.cancel(plan.outputs[-1].run_id or "")
         return plan
-    elif action == "pause" and status == "review":
+    elif action == "pause" and status in ("review", "refining"):
         plan.status = "paused"
     elif action == "resume" and status in ("paused", "manual"):
-        plan.status = "review"
-    elif action == "takeover" and status in ("review", "paused"):
+        plan.status = plan.pending or "review"
+    elif action == "takeover" and status in ("review", "paused", "attention", "refining"):
         plan.status = "manual"
     elif action == "deliver" and status == "manual" and command.delivery:
         plan.outputs.append(Output(step="manual", revision=plan.revision, text=command.delivery))
         plan.status = "completed"
-    elif action == "revise" and status in ("review", "paused", "manual") and command.replacement:
+    elif action == "revise" and status in ("review", "paused", "manual", "attention") and command.replacement:
         if command.replacement.project_id != plan.brief.project_id:
             raise HTTPException(409, "Cannot move a task between projects")
         plan.calls = await plan_tools(command.replacement)
         plan.brief = command.replacement
+        plan.pending = None
+        plan.attempts = 0
         plan.cursor = 0
         plan.status = "review"
     elif action == "approve" and status == "review":
@@ -253,8 +310,10 @@ async def transition(task_id: str, command: Command) -> Plan:
         for call in plan.calls:
             plan.outputs.append(Output(step=call.tool, revision=plan.revision, text=call.document()))
         plan.cursor = 1
-        if not plan.brief.model:
-            plan.status = "completed"
+        if plan.calls and plan.brief.corrections:
+            plan.pending = plan.status = "refining"
+        else:
+            finish_documents(plan)
     else:
         raise HTTPException(409, "Action unavailable in this state")
     return await save(plan)
