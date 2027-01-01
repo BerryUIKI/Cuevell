@@ -49,7 +49,7 @@ export function NavRail() {
     <nav
       aria-label={ui('ui_route_home')}
       className={cn(
-        'flex shrink-0 flex-col border-r border-line bg-bg py-4 transition-[width] duration-200',
+        'flex shrink-0 flex-col overflow-y-auto border-r border-line bg-bg py-4 transition-[width] duration-200',
         isCollapsed ? 'w-rail items-center px-0' : 'w-rail-expanded items-stretch px-2',
       )}
     >
@@ -59,6 +59,7 @@ export function NavRail() {
 
       <div className={cn('mt-auto flex', isCollapsed ? 'justify-center' : 'w-full')}>
         <ul className={cn('flex flex-col gap-1.5', isCollapsed ? 'items-center' : 'w-full')}>
+          {renderItem('models')}
           {renderItem('settings')}
         </ul>
       </div>

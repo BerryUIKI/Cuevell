@@ -136,6 +136,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const currentLang = getEffectiveLanguage ? getEffectiveLanguage() : resolveEffectiveLanguage(language);
 
+  const [query, setQuery] = useState('');
   const sections: { id: SettingsSection; label: string; icon: React.ElementType }[] = [
     { id: 'general', label: t('tab_general', currentLang), icon: Languages },
     { id: 'agent', label: t('tab_agent', currentLang), icon: Bot },
@@ -146,10 +147,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     { id: 'about', label: t('tab_about', currentLang), icon: Info },
   ];
 
+  const matches = sections.filter(({ label, id }) =>
+    (label + ' ' + id).toLowerCase().includes(query.trim().toLowerCase()));
+
   return (
     <div className="flex w-full h-full bg-slate-950 text-slate-100 select-none overflow-hidden">
       {/* Left Dedicated Settings Navigation Sidebar */}
-      <aside className="w-64 border-r border-white/[0.08] bg-slate-900/40 p-4 flex flex-col justify-between shrink-0">
+      <aside className="overflow-y-auto w-64 border-r border-white/[0.08] bg-slate-900/40 p-4 flex flex-col justify-between shrink-0">
         <div className="space-y-6">
           {/* Header */}
           <div className="flex items-center space-x-3 px-2 pt-2">
@@ -166,7 +170,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Module Nav Items */}
           <nav className="space-y-1">
-            {sections.map((sec) => {
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+              className="cv-focus-ring mb-3 w-full rounded-control border border-line bg-panel px-3 py-2 text-sm text-text"
+              aria-label={ui('ui_find_section')} placeholder={ui('ui_find_section')} />
+            {matches.length === 0 && (
+              <div role="status" className="px-2 py-3 text-sm">
+                {ui('ui_no_section')}
+                <button type="button" className="cv-focus-ring block py-2 underline" onClick={() => setQuery('')}>
+                  {ui('ui_chat_search_clear')}
+                </button>
+              </div>
+            )}
+            {matches.map((sec) => {
               const Icon = sec.icon;
               const isActive = activeSection === sec.id;
               return (
