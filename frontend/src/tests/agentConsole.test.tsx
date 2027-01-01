@@ -22,3 +22,25 @@ it('reads memory on demand and refreshes after saving a private note', async () 
     project_id: null, body: 'Blue', shared_with: null, enabled: true,
   }));
 });
+
+it('saves a pinned brief before approving exactly one revision', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const note = { id: 'n', revision: 2, enabled: true, body: 'Blue' };
+  const brief = { goal: 'Poster', project_id: null, model: null, images: 1, ratio: '1:1', notes: [{ id: 'n', revision: 2 }] };
+  const plan = { id: 't', revision: 3, brief, cursor: 0, status: 'review', outputs: [] };
+  for (const body of [[], [note], plan, [note], { ...plan, status: 'completed', cursor: 1 }, [note]]) {
+    fetch.mockResolvedValueOnce(Response.json(body));
+  }
+  render(<WorkView />);
+  fireEvent.change(screen.getByLabelText('Task brief'), { target: { value: 'Poster' } });
+  fireEvent.click(screen.getByText('Set up task'));
+  fireEvent.click(await screen.findByLabelText('Blue'));
+  fireEvent.click(screen.getByText('Save for review'));
+  fireEvent.click(await screen.findByText('Approve brief'));
+  await screen.findByText('Completed');
+  expect(fetch.mock.calls.filter(([, opts]) => opts?.method === 'POST').map(([url, opts]) =>
+    [url, JSON.parse(String(opts?.body))])).toEqual([
+    ['/api/v1/agent/workspace/tasks', brief],
+    ['/api/v1/agent/workspace/tasks/t', { project_id: null, revision: 3, action: 'approve' }],
+  ]);
+});
