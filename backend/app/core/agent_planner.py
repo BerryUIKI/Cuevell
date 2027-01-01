@@ -72,8 +72,6 @@ async def propose(mode: Mode, goal: str, ratio: str, render: bool) -> list[ToolC
         return []
     if mode == "offline":
         return offline_plan(goal, ratio, render).calls
-    if not await run_blocking(supervisor.is_running) or not await supervisor.check_health():
-        raise ValueError("Managed planner unavailable")
     # Send only the goal and format. Memory is resolved separately at execution.
     payload = {
         "messages": [
@@ -89,10 +87,18 @@ async def propose(mode: Mode, goal: str, ratio: str, render: bool) -> list[ToolC
         "temperature": 0.2,
         "max_tokens": 1200,
     }
+    return Proposal.model_validate_json(await local_completion(payload)).calls
+
+
+async def local_completion(payload: dict[str, object]) -> str:
+    if not await run_blocking(supervisor.is_running) or not await supervisor.check_health():
+        raise ValueError("Managed planner unavailable")
     async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=60) as client:
         response = await client.post(
             f"http://127.0.0.1:{supervisor.port}/v1/chat/completions", json=payload
         )
         response.raise_for_status()
         raw = response.json()["choices"][0]["message"]["content"]
-        return Proposal.model_validate_json(raw).calls
+        if not isinstance(raw, str):
+            raise ValueError("Invalid local result")
+        return raw
