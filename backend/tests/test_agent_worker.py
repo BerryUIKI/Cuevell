@@ -71,3 +71,26 @@ async def test_concurrent_checks_and_pause(
     assert await tasks.load(plan.id, None) == paused
     mock.assert_awaited_once()
     await workspace.close()
+
+
+@pytest.mark.asyncio
+async def test_alerts_persist_and_follow_only_the_current_revision(workspace: DatabaseManager) -> None:
+    plan = await start()
+    assert not await memory.alerts()
+    await worker.sweep()
+    await worker.sweep()
+    await workspace.close()
+    notice, = await memory.alerts()
+    assert notice.task_id == plan.id and notice.status == "review"
+    assert not await memory.alerts("another")
+    assert not await memory.dismiss(plan.id, notice.revision, "another")
+    manual = await tasks.transition(plan.id, tasks.Command(action="takeover", revision=notice.revision))
+    assert not await memory.alerts()
+    done = await tasks.transition(plan.id, tasks.Command(
+        action="deliver", revision=manual.revision, delivery="Final",
+    ))
+    assert not await memory.dismiss(plan.id, notice.revision)
+    assert (await memory.alerts())[0].status == "completed"
+    assert await memory.dismiss(plan.id, done.revision)
+    assert not await memory.alerts()
+    await workspace.close()

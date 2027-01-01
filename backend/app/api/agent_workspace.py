@@ -110,3 +110,35 @@ async def delete_note(note_id: str, revision: Revision, project_id: str | None =
     await db.commit()
     if cursor.rowcount != 1:
         raise HTTPException(409, "Memory changed or is outside this project")
+
+
+class TaskAlert(BaseModel):
+    task_id: str
+    revision: int
+    status: str
+    goal: str
+
+
+@router.get("/alerts")
+async def alerts(project_id: str | None = None) -> list[TaskAlert]:
+    db = await db_manager.get_connection()
+    rows = await db.execute_fetchall(
+        """SELECT a.task_id, a.revision, json_extract(p.content, '$.status') AS status,
+                  substr(json_extract(p.content, '$.brief.goal'), 1, 96) AS goal
+           FROM agent_alerts a JOIN agent_plans p ON p.id=a.task_id AND p.revision=a.revision
+           WHERE p.project_id IS ? ORDER BY p.updated_at DESC LIMIT 20""",
+        (project_id,),
+    )
+    return [TaskAlert(**dict(row)) for row in rows]
+
+
+@router.delete("/alerts/{task_id}")
+async def dismiss(task_id: str, revision: Revision, project_id: str | None = None) -> bool:
+    db = await db_manager.get_connection()
+    changed = await db.execute(
+        """DELETE FROM agent_alerts WHERE task_id=? AND revision=?
+           AND EXISTS (SELECT 1 FROM agent_plans WHERE id=task_id AND project_id IS ?)""",
+        (task_id, revision, project_id),
+    )
+    await db.commit()
+    return changed.rowcount == 1

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { request, scope, workspace, type Note, type Plan, type Brief } from '../../api/agentWorkspace';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { AgentBilling } from './AgentBilling';
@@ -13,12 +13,12 @@ import { useUiText } from '../../i18n/useUiText';
 
 const useBrief = create<{ drafts: Record<string, string> }>(() => ({ drafts: {} }));
 
-export function WorkView() {
+export function WorkView({ focusId = null }: { focusId?: string | null }) {
   const project = useProjectStore((state) => state.currentProject);
-  return <Workspace key={project?.id ?? ''} project={project?.id ?? null} name={project?.name} />;
+  return <Workspace focusId={focusId} key={project?.id ?? ''} project={project?.id ?? null} name={project?.name} />;
 }
 
-function Workspace({ project, name }: { project: string | null; name?: string }) {
+function Workspace({ project, name, focusId }: { focusId: string | null; project: string | null; name?: string }) {
   const ui = useUiText();
   const key = 'draft:' + (project ?? '');
   const goal = useBrief((state) => state.drafts[key] ?? '');
@@ -30,6 +30,14 @@ function Workspace({ project, name }: { project: string | null; name?: string })
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  useEffect(() => {
+    if (!focusId || !/^[a-z0-9-]+$/i.test(focusId)) return;
+    void run(async () => {
+      const selected = await request<Plan>(workspace + 'tasks/' + focusId + scope(project));
+      setPlans([selected]);
+      setTab('tasks');
+    });
+  }, [focusId, project]);
   const stalled = useAgentRounds(tab === 'tasks' && !editor, plans, setPlans);
   async function run(operation?: () => Promise<void>) {
     if (lock.current) return;
@@ -79,6 +87,12 @@ function Workspace({ project, name }: { project: string | null; name?: string })
         <Button aria-pressed={tab === 'billing'} variant={tab === 'billing' ? 'secondary' : 'ghost'}
           onClick={() => { setError(''); setTab('billing'); }}>{ui('ab_tab')}</Button>
       </div>
+      {tab === 'tasks' && typeof Notification !== 'undefined' && Notification.permission === 'default' &&
+        <Button size="sm" variant="ghost" onClick={() => {
+          void Notification.requestPermission().then((permission) => {
+            if (permission !== 'granted') setError(ui('aw_alert_denied'));
+          }).catch(() => setError(ui('aw_alert_denied')));
+        }}>{ui('aw_enable_alerts')}</Button>}
       {busy && <p role="status">{ui('ui_loading_workspace')}</p>}
       {error && <p role="alert" className="break-words text-danger">{error}</p>}
       {tab === 'billing' ? <AgentBilling /> : tab === 'tasks' ? editor ? (
