@@ -85,7 +85,9 @@ async def test_memory_change_blocks_dispatch(workspace: DatabaseManager) -> None
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("planner", ["brief", "offline"])
 async def test_recover_child_and_recheck_permissions(
+    planner: tasks.Mode,
     workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import asyncio
@@ -101,14 +103,15 @@ async def test_recover_child_and_recheck_permissions(
 
     async def execute(req: CreativeActionRequest, run_id: str) -> CreativeActionResult:
         assert req.connection_id == "managed_comfyui"
-        assert req.prompt == "Poster\nSunlight"
+        expected = plan.calls[0].items[0] if planner == "offline" else "Poster"
+        assert req.prompt == expected + "\nSunlight"
         return CreativeActionResult(task_id=run_id, success=True, asset_id="image")
 
     runner = AsyncMock(side_effect=execute)
     monkeypatch.setattr(tasks.creative_runner, "execute", runner)
     note = await api.create_note(api.NoteInput(body="Sunlight"))
     plan = await tasks.create(tasks.Brief(
-        goal="Poster", model="demo.safetensors", images=2,
+        goal="Poster", model="demo.safetensors", images=2, planner=planner,
         notes=[api.Pin(id=note.id, revision=1)],
     ))
     await tasks.transition(plan.id, tasks.Command(action="approve", revision=1))
@@ -125,3 +128,36 @@ async def test_recover_child_and_recheck_permissions(
     with pytest.raises(HTTPException):
         await tasks.transition(plan.id, tasks.Command(action="approve", revision=4))
     runner.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_tool_snapshot_and_replanning(workspace: DatabaseManager) -> None:
+    plan = await tasks.create(tasks.Brief(goal="Storyboards", planner="offline"))
+    assert not plan.outputs
+    assert [c.tool for c in plan.calls] == ["prompt", "shot_list", "checklist"]
+    await workspace.close()
+    restored = await tasks.load(plan.id, None)
+    assert restored.calls == plan.calls
+    revised = await tasks.transition(plan.id, tasks.Command(
+        action="revise", revision=1, replacement=tasks.Brief(goal="Proofread", planner="offline")
+    ))
+    assert [c.tool for c in revised.calls] == ["checklist"]
+    with pytest.raises(HTTPException):
+        await tasks.transition(plan.id, tasks.Command(action="approve", revision=1))
+    done = await tasks.transition(plan.id, tasks.Command(action="approve", revision=2))
+    assert done.status == "completed"
+    assert [o.step for o in done.outputs] == ["brief", "checklist"]
+    assert done.outputs[-1].text == revised.calls[0].document()
+
+
+@pytest.mark.asyncio
+async def test_unavailable_planner_never_falls_back(
+    workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(tasks, "propose", AsyncMock(side_effect=ValueError("invalid")))
+    with pytest.raises(HTTPException) as error:
+        await tasks.create(tasks.Brief(goal="Poster", planner="llama"))
+    assert error.value.status_code == 503
+    assert not await tasks.history()

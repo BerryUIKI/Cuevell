@@ -4,9 +4,11 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.agent_planner import Mode, ToolCall, propose
 from app.core.creative_tasks import CreativeQueueFull, creative_tasks
 from app.core.workers import run_blocking
 from app.runners.creative_runner import creative_runner
@@ -29,6 +31,7 @@ class Brief(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     project_id: Key | None = None
     goal: Text
+    planner: Mode = "brief"
     notes: list[Pin] = Field(default_factory=list, max_length=8)
     model: Key | None = None
     images: int = Field(default=1, ge=1, le=4)
@@ -36,7 +39,7 @@ class Brief(BaseModel):
 
 
 class Output(BaseModel):
-    step: Literal["brief", "image", "manual"]
+    step: Literal["brief", "image", "manual", "prompt", "shot_list", "checklist"]
     revision: int
     created_at: str = Field(default_factory=now)
     text: str | None = None
@@ -49,6 +52,7 @@ class Plan(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid4()))
     revision: int = 1
     brief: Brief
+    calls: list[ToolCall] = Field(default_factory=list)
     status: Literal["review", "running", "paused", "manual", "stopped", "completed", "blocked"] = "review"
     outputs: list[Output] = Field(default_factory=list)
     created_at: str = Field(default_factory=now)
@@ -109,10 +113,23 @@ async def validate(brief: Brief) -> list[str]:
     return await memory.context(brief.project_id, brief.notes)
 
 
+async def plan_tools(brief: Brief) -> list[ToolCall]:
+    await validate(brief)
+    try:
+        calls = await propose(brief.planner, brief.goal, brief.ratio, bool(brief.model))
+    except (ValueError, KeyError, IndexError, TypeError, httpx.HTTPError) as exc:
+        raise HTTPException(
+            503, "Local planning unavailable or invalid. Start the managed model or choose offline planning."
+        ) from exc
+    # Memory may have changed while a local model was responding.
+    if brief.planner == "llama":
+        await validate(brief)
+    return calls
+
+
 @router.post("")
 async def create(brief: Brief) -> Plan:
-    await validate(brief)
-    plan = Plan(brief=brief)
+    plan = Plan(brief=brief, calls=await plan_tools(brief))
     db = await memory.db_manager.get_connection()
     await db.execute(
         "INSERT INTO agent_plans(id,project_id,revision,content,updated_at) VALUES (?,?,?,?,?)",
@@ -138,10 +155,11 @@ async def render(plan: Plan, notes: list[str]) -> Plan:
     if not plan.brief.model or not await run_blocking(local_ready):
         raise HTTPException(409, "Start the managed local engine. Cloud fallback is disabled.")
     token = uuid4()
+    prompt = next((call.items[0] for call in plan.calls if call.tool == "prompt"), plan.brief.goal)
     request = CreativeActionRequest(
         project_id=plan.brief.project_id,
         action=CreativeActionType.TXT2IMG,
-        prompt="\n".join([plan.brief.goal, *notes]),
+        prompt="\n".join([prompt, *notes]),
         connection_id="managed_comfyui",
         model=plan.brief.model,
         aspect_ratio=plan.brief.ratio,
@@ -218,7 +236,7 @@ async def transition(task_id: str, command: Command) -> Plan:
     elif action == "revise" and status in ("review", "paused", "manual") and command.replacement:
         if command.replacement.project_id != plan.brief.project_id:
             raise HTTPException(409, "Cannot move a task between projects")
-        await validate(command.replacement)
+        plan.calls = await plan_tools(command.replacement)
         plan.brief = command.replacement
         plan.cursor = 0
         plan.status = "review"
@@ -232,6 +250,8 @@ async def transition(task_id: str, command: Command) -> Plan:
         if plan.brief.model:
             sections.extend(["## Production", f"{plan.brief.images} × {plan.brief.ratio} · {plan.brief.model}"])
         plan.outputs.append(Output(step="brief", revision=plan.revision, text="\n\n".join(sections)))
+        for call in plan.calls:
+            plan.outputs.append(Output(step=call.tool, revision=plan.revision, text=call.document()))
         plan.cursor = 1
         if not plan.brief.model:
             plan.status = "completed"
