@@ -145,6 +145,16 @@ class DatabaseManager:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS agent_notes (
+                id TEXT PRIMARY KEY,
+                project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+                shared_with TEXT REFERENCES projects(id) ON DELETE SET NULL,
+                body TEXT NOT NULL,
+                enabled INTEGER NOT NULL,
+                revision INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE INDEX IF NOT EXISTS idx_agent_notes_project ON agent_notes(project_id);
+
             CREATE TABLE IF NOT EXISTS agent_conversations (
                 id TEXT PRIMARY KEY,
                 project_id TEXT,
