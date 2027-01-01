@@ -37,7 +37,11 @@ export function MediaActions({ asset }: { asset: WorkspaceAsset }) {
       {image && <>
         <Button size="sm" variant="outline" onClick={addToCanvas}>{ui('ui_media_add_canvas')}</Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => {
-          useCreativeStore.getState().setNativeReference(image);
+          const native = useCreativeStore.getState();
+          if (native.isGenerating) return;
+          if (native.nativeReference && native.nativeReference.assetId !== image.assetId
+            && !window.confirm(ui('aw_replace_image'))) return;
+          native.setNativeReference(image);
           go('native');
         }}>{ui('ui_media_native_ref')}</Button>
       </>}

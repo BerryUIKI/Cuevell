@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type Note, type Plan, resolveNotes } from '../../api/agentWorkspace';
-import { assetContentUrl } from '../../api/workspace';
+import { AgentImage } from './AgentImage';
 import { useUiText } from '../../i18n/useUiText';
 import { Button } from '../ui/Button';
 import { DocumentActions } from './DocumentActions';
@@ -69,10 +69,7 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
               href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(output.text)}>{ui('aw_download')}</a>
             <DocumentActions title={ui(`aw_${output.step}`)} text={output.text} prompt={output.step === 'prompt'} />
           </>}
-          {output.asset_id && <a download href={assetContentUrl(output.asset_id)}>
-            <img alt={brief.goal} className="max-h-80 rounded-control" src={assetContentUrl(output.asset_id)} />
-            {ui('aw_download')}
-          </a>}
+          {output.asset_id && <AgentImage key={output.asset_id} id={output.asset_id} project={brief.project_id} />}
         </section>
       ))}
       {status === 'manual' && <TextArea aria-label={ui('aw_delivery')} placeholder={ui('aw_delivery')}

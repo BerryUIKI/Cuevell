@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { AgentImage } from '../components/work/AgentImage';
 import { DocumentActions } from '../components/work/DocumentActions';
 import { useChatStore } from '../stores/useChatStore';
 import { useCanvasStore } from '../stores/useCanvasStore';
@@ -33,4 +34,27 @@ it('passes only the selected prompt to one destination at a time without dispatc
   expect(useChatStore.getState().pendingAutoSubmit).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
   useCreativeStore.getState().setPrompt(old);
+});
+
+it('loads the requested image only on demand and refuses a different project', async () => {
+  const image = {
+    id: 'render', filename: 'dawn.png', file_exists: true, media_type: 'image', width: 512, height: 512,
+  };
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ session_token: 'fixture' }))
+    .mockResolvedValueOnce(Response.json({ ...image, project_id: 'other' }))
+    .mockResolvedValueOnce(Response.json({ ...image, project_id: 'here' }));
+  vi.stubGlobal('fetch', fetch);
+  render(<AgentImage id="render" project="here" />);
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Preview and use image'));
+  await screen.findByRole('alert');
+  expect(screen.queryByRole('img')).toBeNull();
+  fireEvent.click(screen.getByText('Preview and use image'));
+  await screen.findByAltText('dawn.png');
+  expect(fetch.mock.calls[2][0]).toBe('/api/v1/assets/render');
+  expect(useCreativeStore.getState().nativeReference).toBeNull();
+  fireEvent.click(screen.getByText('Use in Native'));
+  expect(useCreativeStore.getState().nativeReference?.assetId).toBe('render');
+  expect(fetch).toHaveBeenCalledTimes(3);
+  useCreativeStore.getState().setNativeReference(null);
 });
