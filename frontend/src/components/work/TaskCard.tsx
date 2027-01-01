@@ -10,12 +10,13 @@ export type Action = 'retry' | 'accept' | 'approve' | 'pause' | 'resume' | 'take
 
 interface Props {
   plan: Plan;
+  stalled: boolean;
   notes: Note[];
   revise: () => void;
   act: (action: Action, delivery?: string) => void;
 }
 
-export function TaskCard({ plan, notes, revise, act }: Props) {
+export function TaskCard({ plan, notes, revise, act, stalled }: Props) {
   const ui = useUiText();
   const [delivery, setDelivery] = useState('');
   const { brief, status, cursor, calls = [] } = plan;
@@ -88,6 +89,7 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
       ))}
       {status === 'manual' && <TextArea aria-label={ui('aw_delivery')} placeholder={ui('aw_delivery')}
         maxLength={4000} value={delivery} onChange={(event) => setDelivery(event.target.value)} />}
+      {stalled && <p role="alert" className="text-danger">{ui('aw_stalled')}</p>}
       {!closed && <div className="flex flex-wrap gap-2">
         {review && <Button variant="primary" disabled={!bodies} onClick={() => act('approve')}>
           {ui(cursor ? 'aw_approve_image' : calls.length ? 'aw_approve_tools' : 'aw_approve_brief')}
@@ -99,7 +101,7 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
         {editable && <Button onClick={revise}>{ui('aw_edit')}</Button>}
         {(review || attention || refining || status === 'paused') && <Button onClick={() => act('takeover')}>{ui('aw_takeover')}</Button>}
         {status === 'manual' && <Button disabled={!delivery.trim()} onClick={() => act('deliver', delivery)}>{ui('aw_deliver')}</Button>}
-        {(status === 'blocked' || status === 'running') && <Button onClick={() => act('check')}>{ui('aw_check')}</Button>}
+        {(stalled || status === 'blocked' || (status === 'running' && !brief.corrections)) && <Button onClick={() => act('check')}>{ui('aw_check')}</Button>}
         <Button variant="ghost" onClick={() => { if (window.confirm(ui('aw_confirm_stop'))) act('stop'); }}>{ui('aw_stop')}</Button>
       </div>}
     </article>

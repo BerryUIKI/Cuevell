@@ -103,3 +103,39 @@ it('holds an unreadable image and prepares a retry without authorizing rendering
   expect(JSON.parse(String(fetch.mock.calls[2][1]?.body)).action).toBe('retry');
   expect(fetch).toHaveBeenCalledTimes(4);
 });
+
+it('resumes review, rechecks a correction and stops at the next image approval', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'resume', revision: 2, status: 'refining', cursor: 1, outputs: [],
+    brief: { goal: 'Poster', project_id: null, model: 'demo', notes: [], images: 1, ratio: '1:1', corrections: 2 },
+  };
+  const rounds = [{ result: 'corrected', revision: 2, findings: ['Missing ratio'] }];
+  for (const body of [[plan], [], { ...plan, revision: 3, rounds }, {
+    ...plan, revision: 4, status: 'review', rounds: [...rounds, { revision: 3, result: 'passed', findings: [] }],
+  }]) fetch.mockResolvedValueOnce(Response.json(body));
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  await screen.findByText('Approve one local image', {}, { timeout: 4000 });
+  expect(screen.getByText('Missing ratio')).toBeTruthy();
+  expect(screen.getByText(/Checks passed/)).toBeTruthy();
+  expect(fetch.mock.calls.slice(2).map(([, opts]) => JSON.parse(String(opts?.body)))).toEqual([
+    { action: 'check', revision: 2, project_id: null },
+    { action: 'check', revision: 3, project_id: null },
+  ]);
+});
+
+it('halts on an interrupted local check instead of repeatedly dispatching', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'interrupted', revision: 4, status: 'refining', cursor: 1, outputs: [],
+    brief: { goal: 'Cover', project_id: 'local', model: null, notes: [], corrections: 2 },
+  };
+  fetch.mockResolvedValueOnce(Response.json([plan])).mockResolvedValueOnce(Response.json([]))
+    .mockRejectedValueOnce(new Error('Offline'));
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  await screen.findByText(/Automatic review interrupted/, {}, { timeout: 3000 });
+  expect(screen.getByText('Check progress')).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(3);
+});

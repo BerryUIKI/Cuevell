@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { request, scope, workspace, type Note, type Plan, type Brief } from '../../api/agentWorkspace';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { AgentBilling } from './AgentBilling';
+import { useAgentRounds } from './useAgentRounds';
 import { TaskCard } from './TaskCard';
 import { TaskEditor } from './TaskEditor';
 import { AgentMemory } from './AgentMemory';
@@ -29,6 +30,7 @@ function Workspace({ project, name }: { project: string | null; name?: string })
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const stalled = useAgentRounds(tab === 'tasks' && !editor, plans, setPlans);
   async function run(operation?: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -84,7 +86,7 @@ function Workspace({ project, name }: { project: string | null; name?: string })
           save={(brief) => submit(editor.plan, editor.plan ? { action: 'revise', replacement: brief } : brief)} />
       ) : <>
         {!plans.length && !busy && !error && <p>{ui('aw_empty')}</p>}
-        {plans.map((plan) => <TaskCard key={plan.id} plan={plan} notes={notes}
+        {plans.map((plan) => <TaskCard key={plan.id} plan={plan} notes={notes} stalled={stalled.includes(plan)}
           revise={() => setEditor({ plan, brief: plan.brief })}
           act={(action, delivery) => submit(plan, { action, delivery })} />)}
       </> : tab === 'memory' ? <AgentMemory project={project} notes={notes} run={run} /> : <>
