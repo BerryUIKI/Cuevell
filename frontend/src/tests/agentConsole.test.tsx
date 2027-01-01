@@ -139,3 +139,24 @@ it('halts on an interrupted local check instead of repeatedly dispatching', asyn
   expect(screen.getByText('Check progress')).toBeTruthy();
   expect(fetch).toHaveBeenCalledTimes(3);
 });
+
+it('shows the latest correction first and keeps the original available for comparison', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'history', revision: 5, status: 'completed', cursor: 1,
+    brief: { goal: 'Five shots', project_id: null, notes: [] },
+    outputs: [
+      { step: 'shot_list', status: 'completed', revision: 1, text: 'Original' },
+      { step: 'shot_list', status: 'completed', revision: 3, text: 'Corrected' },
+    ],
+  };
+  fetch.mockResolvedValueOnce(Response.json([plan])).mockResolvedValueOnce(Response.json([]));
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  const revised = await screen.findByText('Corrected');
+  expect(revised.closest('details')).toBeNull();
+  expect(screen.getByText('Original').closest('details')?.open).toBe(false);
+  expect(screen.getAllByRole('group', { name: 'Shot list' })[0].closest('section')?.contains(revised)).toBe(true);
+  fireEvent.click(screen.getByText(/Earlier output/));
+  expect(screen.getByText('Original').closest('details')?.open).toBe(true);
+});

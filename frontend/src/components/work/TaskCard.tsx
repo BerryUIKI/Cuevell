@@ -27,6 +27,8 @@ export function TaskCard({ plan, notes, revise, act, stalled }: Props) {
   const imageIssue = attention && plan.outputs[plan.outputs.length - 1]?.inspection;
   const editable = review || attention || status === 'paused' || status === 'manual';
   const closed = status === 'completed' || status === 'stopped';
+  const latest = new Map(plan.outputs.map((output, index) => [output.step, index]));
+  const start = cursor ? (latest.get('brief') ?? 0) : plan.outputs.length;
   const count = brief.model ? brief.images + 1 : 1;
   return (
     <article className="space-y-4 rounded-card border border-line bg-panel p-5 text-sm text-text">
@@ -68,25 +70,35 @@ export function TaskCard({ plan, notes, revise, act, stalled }: Props) {
           {[calls.find((c) => c.tool === 'prompt')?.items[0] ?? brief.goal, ...(bodies ?? [])].join('\n')}
         </pre>
       </div>}
-      {plan.outputs.map((output, i) => (
-        <section key={i} className="space-y-2 rounded-control bg-bg p-3">
-          <p className="break-all text-xs text-secondary">
-            {ui('aw_output', {
-              step: ui(`aw_${output.step}`),
-              status: output.status === 'completed' ? ui('aw_completed') : output.status,
-              revision: output.revision,
-            })} {output.run_id}
-          </p>
-          {output.text && <>
-            <pre className="whitespace-pre-wrap break-words font-sans">{output.text}</pre>
-            <a className="underline" download={plan.id + '-' + i + '.md'}
-              href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(output.text)}>{ui('aw_download')}</a>
-            <DocumentActions title={ui(`aw_${output.step}`)} text={output.text} prompt={output.step === 'prompt'} />
-          </>}
-          {output.inspection && <p className="text-sm">{output.inspection.findings.join(' ') || ui('aw_passed')}</p>}
-          {output.asset_id && <AgentImage key={output.asset_id} id={output.asset_id} project={brief.project_id} />}
-        </section>
-      ))}
+      {plan.outputs.map((output, i) => {
+        const earlier = output.step !== 'manual' && (i < start || output.status === 'rejected'
+          || (output.step !== 'image' && latest.get(output.step) !== i));
+        const card = (
+          <section key={i} className="space-y-2 rounded-control bg-bg p-3">
+            <p className="break-all text-xs text-secondary">
+              {ui('aw_output', {
+                step: ui(`aw_${output.step}`),
+                status: output.status === 'completed' ? ui('aw_completed') : output.status,
+                revision: output.revision,
+              })} {output.run_id}
+            </p>
+            {output.text && <>
+              <pre className="whitespace-pre-wrap break-words font-sans">{output.text}</pre>
+              <a className="underline" download={plan.id + '-' + i + '.md'}
+                href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(output.text)}>{ui('aw_download')}</a>
+              <DocumentActions title={ui(`aw_${output.step}`)} text={output.text} prompt={output.step === 'prompt'} />
+            </>}
+            {output.inspection && <p className="text-sm">{output.inspection.findings.join(' ') || ui('aw_passed')}</p>}
+            {output.asset_id && <AgentImage key={output.asset_id} id={output.asset_id} project={brief.project_id} />}
+          </section>
+        );
+        return earlier ? <details key={i} className="rounded-control border border-line p-3">
+          <summary className="cursor-pointer text-xs text-secondary">
+            {ui('aw_previous', { step: ui(`aw_${output.step}`), revision: output.revision })}
+          </summary>
+          {card}
+        </details> : card;
+      }).reverse()}
       {status === 'manual' && <TextArea aria-label={ui('aw_delivery')} placeholder={ui('aw_delivery')}
         maxLength={4000} value={delivery} onChange={(event) => setDelivery(event.target.value)} />}
       {stalled && <p role="alert" className="text-danger">{ui('aw_stalled')}</p>}
