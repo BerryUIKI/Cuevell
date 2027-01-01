@@ -3,6 +3,7 @@ import { type Note, type Plan, resolveNotes } from '../../api/agentWorkspace';
 import { assetContentUrl } from '../../api/workspace';
 import { useUiText } from '../../i18n/useUiText';
 import { Button } from '../ui/Button';
+import { DocumentActions } from './DocumentActions';
 import { TextArea } from '../ui/Field';
 
 export type Action = 'approve' | 'pause' | 'resume' | 'takeover' | 'deliver' | 'stop' | 'check';
@@ -66,6 +67,7 @@ export function TaskCard({ plan, notes, revise, act }: Props) {
             <pre className="whitespace-pre-wrap break-words font-sans">{output.text}</pre>
             <a className="underline" download={plan.id + '-' + i + '.md'}
               href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(output.text)}>{ui('aw_download')}</a>
+            <DocumentActions title={ui(`aw_${output.step}`)} text={output.text} prompt={output.step === 'prompt'} />
           </>}
           {output.asset_id && <a download href={assetContentUrl(output.asset_id)}>
             <img alt={brief.goal} className="max-h-80 rounded-control" src={assetContentUrl(output.asset_id)} />
