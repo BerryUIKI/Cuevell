@@ -1,0 +1,240 @@
+"""Local, revision-bound tasks. No remote inference or payment routes."""
+
+from datetime import datetime, timezone
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.core.creative_tasks import CreativeQueueFull, creative_tasks
+from app.core.workers import run_blocking
+from app.runners.creative_runner import creative_runner
+from app.runtime.engine_manager import engine_manager
+from app.schemas.creative import CreativeActionRequest, CreativeActionResult, CreativeActionType
+from app.schemas.engine import EngineOwnership, EngineStatus, EngineType
+from app.storage.task_store import TERMINAL_STATUSES
+from app.api import agent_workspace as memory
+from app.api.agent_workspace import Key, Pin, Revision
+
+router = APIRouter(prefix="/api/v1/agent/workspace/tasks", tags=["Agent workspace"])
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Brief(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    project_id: Key | None = None
+    goal: Text
+    notes: list[Pin] = Field(default_factory=list, max_length=8)
+    model: Key | None = None
+    images: int = Field(default=1, ge=1, le=4)
+    ratio: Literal["1:1", "16:9", "9:16"] = "1:1"
+
+
+class Output(BaseModel):
+    step: Literal["brief", "image", "manual"]
+    revision: int
+    created_at: str = Field(default_factory=now)
+    text: str | None = None
+    run_id: str | None = None
+    asset_id: str | None = None
+    status: str = "completed"
+
+
+class Plan(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid4()))
+    revision: int = 1
+    brief: Brief
+    status: Literal["review", "running", "paused", "manual", "stopped", "completed", "blocked"] = "review"
+    outputs: list[Output] = Field(default_factory=list)
+    created_at: str = Field(default_factory=now)
+    updated_at: str = Field(default_factory=now)
+    cursor: int = 0
+
+
+class Command(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    project_id: Key | None = None
+    revision: Revision
+    action: Literal["approve", "pause", "resume", "takeover", "deliver", "stop", "revise", "check"]
+    replacement: Brief | None = None
+    delivery: Text | None = None
+
+
+async def save(plan: Plan) -> Plan:
+    db = await memory.db_manager.get_connection()
+    previous = plan.revision
+    plan.revision += 1
+    plan.updated_at = now()
+    changed = await db.execute(
+        """UPDATE agent_plans SET revision=?, content=?, updated_at=?
+           WHERE id=? AND revision=? AND project_id IS ?""",
+        (plan.revision, plan.model_dump_json(), plan.updated_at, plan.id,
+         previous, plan.brief.project_id),
+    )
+    await db.commit()
+    if not changed.rowcount:
+        raise HTTPException(409, "Task changed. Refresh before continuing.")
+    return plan
+
+
+async def load(task_id: str, project_id: str | None) -> Plan:
+    db = await memory.db_manager.get_connection()
+    rows = await db.execute_fetchall(
+        "SELECT content FROM agent_plans WHERE id=? AND project_id IS ?", (task_id, project_id)
+    )
+    if not rows:
+        raise HTTPException(404, "Task unavailable")
+    return Plan.model_validate_json(rows[0][0])
+
+
+@router.get("")
+async def history(project_id: str | None = None) -> list[Plan]:
+    db = await memory.db_manager.get_connection()
+    rows = await db.execute_fetchall(
+        "SELECT content FROM agent_plans WHERE project_id IS ? ORDER BY updated_at DESC LIMIT 100",
+        (project_id,),
+    )
+    return [Plan.model_validate_json(row[0]) for row in rows]
+
+
+async def validate(brief: Brief) -> list[str]:
+    await memory.require_project(brief.project_id)
+    if brief.model and any(part in brief.model for part in ("/", "\\", "..", ":")):
+        raise HTTPException(422, "Select a local checkpoint filename")
+    return await memory.context(brief.project_id, brief.notes)
+
+
+@router.post("")
+async def create(brief: Brief) -> Plan:
+    await validate(brief)
+    plan = Plan(brief=brief)
+    db = await memory.db_manager.get_connection()
+    await db.execute(
+        "INSERT INTO agent_plans(id,project_id,revision,content,updated_at) VALUES (?,?,?,?,?)",
+        (plan.id, brief.project_id, plan.revision, plan.model_dump_json(), plan.updated_at),
+    )
+    await db.commit()
+    return plan
+
+
+def local_ready() -> bool:
+    engine = engine_manager.get_engine("managed_comfyui")
+    return bool(
+        engine and engine.ownership == EngineOwnership.MANAGED
+        and engine.status == EngineStatus.RUNNING
+        and engine.engine_type == EngineType.COMFYUI
+        and engine.endpoint_url.startswith("http://127.0.0.1:")
+        and engine.endpoint_url.split(":")[-1].isdigit()
+        and engine.endpoint_url.count(":") == 2
+    )
+
+
+async def render(plan: Plan, notes: list[str]) -> Plan:
+    if not plan.brief.model or not await run_blocking(local_ready):
+        raise HTTPException(409, "Start the managed local engine. Cloud fallback is disabled.")
+    token = uuid4()
+    request = CreativeActionRequest(
+        project_id=plan.brief.project_id,
+        action=CreativeActionType.TXT2IMG,
+        prompt="\n".join([plan.brief.goal, *notes]),
+        connection_id="managed_comfyui",
+        model=plan.brief.model,
+        aspect_ratio=plan.brief.ratio,
+        seed=token.int % (2**31),
+    )
+    plan.outputs.append(Output(step="image", revision=plan.revision,
+                               run_id=f"task_{token}", status="queued"))
+    plan.status = "running"
+    await save(plan)
+
+    async def guarded(req: CreativeActionRequest, run_id: str) -> CreativeActionResult:
+        current = await load(plan.id, plan.brief.project_id)
+        if current.revision != plan.revision or current.status != "running":
+            raise PermissionError("Task changed before dispatch")
+        if not await run_blocking(local_ready):
+            raise PermissionError("Local engine unavailable")
+        await validate(current.brief)
+        return await creative_runner.execute(req, run_id)
+
+    try:
+        await creative_tasks.submit(request, guarded, reservation=token)
+    except CreativeQueueFull:
+        plan.status = "review"
+        plan.outputs[-1].status = "queue-full"
+        return await save(plan)
+    return plan
+
+
+async def reconcile(plan: Plan) -> Plan:
+    output = plan.outputs[-1]
+    task = await creative_tasks.store.get_task(output.run_id or "")
+    if task is None:
+        # Never infer a safe retry from a missing or delayed queue record.
+        raise HTTPException(409, "Run unconfirmed. Check again before taking action.")
+    if task.status not in TERMINAL_STATUSES:
+        return plan
+    output.status = task.status
+    output.asset_id = task.outputs.get("asset_id")
+    if task.status in ("cached", "succeeded") and output.asset_id:
+        plan.cursor += 1
+        plan.status = "completed" if plan.cursor > plan.brief.images else "review"
+    elif task.status in ("interrupted", "outcome-unknown"):
+        plan.status = "blocked"
+    else:
+        plan.status = "paused"
+    return await save(plan)
+
+
+@router.post("/{task_id}")
+async def transition(task_id: str, command: Command) -> Plan:
+    plan = await load(task_id, command.project_id)
+    if plan.revision != command.revision:
+        raise HTTPException(409, "Review the current task revision")
+    action, status = command.action, plan.status
+    if status in ("stopped", "completed"):
+        raise HTTPException(409, "Task already closed")
+    if action == "check" and status in ("running", "blocked"):
+        return await reconcile(plan)
+    if action == "stop":
+        plan.status = "stopped"
+        await save(plan)
+        if status == "running":
+            await creative_tasks.cancel(plan.outputs[-1].run_id or "")
+        return plan
+    elif action == "pause" and status == "review":
+        plan.status = "paused"
+    elif action == "resume" and status in ("paused", "manual"):
+        plan.status = "review"
+    elif action == "takeover" and status in ("review", "paused"):
+        plan.status = "manual"
+    elif action == "deliver" and status == "manual" and command.delivery:
+        plan.outputs.append(Output(step="manual", revision=plan.revision, text=command.delivery))
+        plan.status = "completed"
+    elif action == "revise" and status in ("review", "paused", "manual") and command.replacement:
+        if command.replacement.project_id != plan.brief.project_id:
+            raise HTTPException(409, "Cannot move a task between projects")
+        await validate(command.replacement)
+        plan.brief = command.replacement
+        plan.cursor = 0
+        plan.status = "review"
+    elif action == "approve" and status == "review":
+        notes = await validate(plan.brief)
+        if plan.cursor:
+            return await render(plan, notes)
+        sections = ["# Creative brief", plan.brief.goal]
+        if notes:
+            sections.extend(["## Selected direction", *notes])
+        if plan.brief.model:
+            sections.extend(["## Production", f"{plan.brief.images} × {plan.brief.ratio} · {plan.brief.model}"])
+        plan.outputs.append(Output(step="brief", revision=plan.revision, text="\n\n".join(sections)))
+        plan.cursor = 1
+        if not plan.brief.model:
+            plan.status = "completed"
+    else:
+        raise HTTPException(409, "Action unavailable in this state")
+    return await save(plan)
