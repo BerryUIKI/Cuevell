@@ -113,6 +113,9 @@ class LlamaServerSupervisor:
 
     def _verify_process_identity(self, pid: int) -> bool:
         """Verify the process at pid is actually llama-server owned by this supervisor."""
+        # Prefer the live child handle on systems without /proc.
+        if self._process is not None and self._process.pid == pid and self._process.poll() is None:
+            return True
         if sys.platform == "win32":
             try:
                 import ctypes
@@ -192,7 +195,7 @@ class LlamaServerSupervisor:
             if not p.is_dir():
                 continue
             for f in p.glob("*.gguf"):
-                if f.name in seen_names:
+                if "mmproj" in f.name.lower() or f.name in seen_names:
                     continue
                 seen_names.add(f.name)
                 try:
@@ -264,6 +267,9 @@ class LlamaServerSupervisor:
                 "message": "No GGUF models found in models directory. Please download a GGUF model first.",
             }
 
+        if "mmproj" in target_model.name.lower():
+            return {"success": False, "message": "Select a language model, not a projector."}
+
         if self.is_running():
             # If already running with the exact model, return success
             if self._active_model_path == target_model:
@@ -286,6 +292,11 @@ class LlamaServerSupervisor:
             "-ngl", str(vram_gpu_layers),  # Offload layers to GPU
             "-c", "4096",                   # Context window
         ]
+
+        # Pair only an explicitly named local sidecar. Never infer a match by directory order.
+        projector = target_model.with_suffix(".mmproj.gguf")
+        if projector.is_file() and not projector.is_symlink():
+            cmd.extend(["--mmproj", str(projector)])
 
         try:
             self._process = subprocess.Popen(
