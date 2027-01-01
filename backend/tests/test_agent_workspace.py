@@ -161,3 +161,72 @@ async def test_unavailable_planner_never_falls_back(
         await tasks.create(tasks.Brief(goal="Poster", planner="llama"))
     assert error.value.status_code == 503
     assert not await tasks.history()
+
+
+@pytest.mark.asyncio
+async def test_refine_resume_and_recheck(workspace: DatabaseManager) -> None:
+    plan = await tasks.create(tasks.Brief(goal="Storyboard, 5 shots", planner="offline", corrections=2))
+
+    async def advance(action: str) -> None:
+        nonlocal plan
+        plan = await tasks.transition(plan.id, tasks.Command(action=action, revision=plan.revision))
+
+    await advance("approve")
+    assert plan.status == "refining"
+    await advance("check")
+    assert plan.attempts == 1
+    assert len([o for o in plan.outputs if o.step == "shot_list"]) == 2
+    await advance("pause")
+    await workspace.close()
+    with pytest.raises(HTTPException):
+        await advance("check")
+    await advance("resume")
+    await advance("check")
+    assert plan.status == "completed"
+    assert [r.result for r in plan.rounds] == ["corrected", "passed"]
+
+
+@pytest.mark.asyncio
+async def test_bounded_correction_stops_before_render(
+    workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.core.agent_planner import Proposal, ToolCall
+    from app.core.agent_quality import Review
+
+    plan = await tasks.create(tasks.Brief(
+        goal="Poster", planner="offline", model="local.safetensors", corrections=1,
+    ))
+    reviews = [Review(findings=["Conflict"], replacement=Proposal(calls=[
+        ToolCall(tool="prompt", items=[name]), plan.calls[1]
+    ])) for name in ("First", "Second")]
+    monkeypatch.setattr(tasks, "evaluate", AsyncMock(side_effect=reviews))
+    for action in ("approve", "check", "check", "takeover", "resume"):
+        plan = await tasks.transition(plan.id, tasks.Command(action=action, revision=plan.revision))
+    assert plan.status == "attention"
+    assert plan.calls[0].items == ["First"]
+    with pytest.raises(HTTPException):
+        await tasks.transition(plan.id, tasks.Command(action="approve", revision=plan.revision))
+    done = await tasks.transition(plan.id, tasks.Command(action="accept", revision=plan.revision))
+    assert done.status == "review" and not any(o.run_id for o in done.outputs)
+
+
+@pytest.mark.asyncio
+async def test_stop_during_correction_discards_late_result(
+    workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.agent_quality import Review
+
+    plan = await tasks.create(tasks.Brief(goal="Poster", planner="offline", corrections=2))
+    await tasks.transition(plan.id, tasks.Command(action="approve", revision=1))
+
+    async def interrupt(*args: object) -> Review:
+        await tasks.transition(plan.id, tasks.Command(action="stop", revision=2))
+        return Review(findings=[])
+
+    monkeypatch.setattr(tasks, "evaluate", interrupt)
+    with pytest.raises(HTTPException):
+        await tasks.transition(plan.id, tasks.Command(action="check", revision=2))
+    stopped = await tasks.load(plan.id, None)
+    assert stopped.status == "stopped" and not stopped.rounds
