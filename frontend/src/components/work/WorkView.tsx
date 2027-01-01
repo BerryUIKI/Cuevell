@@ -51,7 +51,7 @@ function Workspace({ project, name }: { project: string | null; name?: string })
     void run(async () => {
       const tasks = await request<Plan[]>(workspace + 'tasks' + scope(project));
       setPlans(tasks);
-      setEditor(prepare ? { brief: { goal, planner: 'offline', corrections: 2, project_id: project, model: null, images: 1, ratio: '1:1', notes: [] } } : null);
+      setEditor(prepare ? { brief: { goal, planner: 'offline', corrections: 2, background: true, project_id: project, model: null, images: 1, ratio: '1:1', notes: [] } } : null);
       setTab('tasks');
     });
   }

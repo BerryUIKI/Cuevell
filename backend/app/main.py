@@ -27,6 +27,7 @@ from app.core.task_control import TaskControlService
 from app.core.asset_service import AssetService
 from app.api.custom_providers import router as custom_providers_router
 from app.api.cowbot_account import router as cowbot_account_router
+from app.api.agent_worker import run_worker
 from app.api.agent_tasks import router as agent_tasks_router
 from app.api.agent_workspace import router as agent_workspace_router
 from app.api.workspace import router as workspace_router
@@ -196,12 +197,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as e:
         logger.warning(f"Failed to auto-start embedded llama-server: {e}")
 
+    agent_checks = asyncio.create_task(run_worker(), name="agent-background-checks")
     inventory_warmup = asyncio.create_task(model_store.scan_all_roots_async())
     try:
         yield
     finally:
         logger.info("Berry AI Studio API shutting down...")
         try:
+            agent_checks.cancel()
+            await asyncio.gather(agent_checks, return_exceptions=True)
             outcomes = await asyncio.gather(workflow_runs.shutdown(), creative_tasks.shutdown(), return_exceptions=True)
             inventory_warmup.cancel()
             await asyncio.gather(inventory_warmup, return_exceptions=True)

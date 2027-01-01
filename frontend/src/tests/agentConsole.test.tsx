@@ -26,7 +26,7 @@ it('reads memory on demand and refreshes after saving a private note', async () 
 it('saves a pinned brief before approving exactly one revision', async () => {
   const fetch = vi.mocked(fetchWithSession);
   const note = { id: 'n', revision: 2, enabled: true, body: 'Blue' };
-  const brief = { goal: 'Poster', planner: 'offline', corrections: 2, project_id: null, model: null, images: 1, ratio: '1:1', notes: [{ id: 'n', revision: 2 }] };
+  const brief = { goal: 'Poster', planner: 'offline', corrections: 2, background: true, project_id: null, model: null, images: 1, ratio: '1:1', notes: [{ id: 'n', revision: 2 }] };
   const plan = { id: 't', revision: 3, brief, cursor: 0, status: 'review', outputs: [] };
   for (const body of [[], [note], plan, [note], { ...plan, status: 'completed', cursor: 1 }, [note]]) {
     fetch.mockResolvedValueOnce(Response.json(body));
@@ -159,4 +159,20 @@ it('shows the latest correction first and keeps the original available for compa
   expect(screen.getAllByRole('group', { name: 'Shot list' })[0].closest('section')?.contains(revised)).toBe(true);
   fireEvent.click(screen.getByText(/Earlier output/));
   expect(screen.getByText('Original').closest('details')?.open).toBe(true);
+});
+
+it('observes background checks without posting another command', async () => {
+  const fetch = vi.mocked(fetchWithSession);
+  const plan = {
+    id: 'work', revision: 2, status: 'refining', cursor: 1, outputs: [],
+    brief: { goal: 'Poster', project_id: 'a&b', notes: [], background: true, corrections: 1 },
+  };
+  for (const body of [[plan], [], { ...plan, revision: 3, status: 'completed' }]) {
+    fetch.mockResolvedValueOnce(Response.json(body));
+  }
+  render(<WorkView />);
+  fireEvent.click(screen.getByText('Agent tasks'));
+  await screen.findByText('Completed', {}, { timeout: 4000 });
+  expect(fetch.mock.calls[2][0]).toBe('/api/v1/agent/workspace/tasks/work?project_id=a%26b');
+  expect(fetch.mock.calls[2][1]?.method).toBe('GET');
 });
