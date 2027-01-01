@@ -38,6 +38,7 @@ function Workspace({ project, name }: { project: string | null; name?: string })
       await operation?.();
       setNotes(await request<Note[]>(workspace + 'notes' + scope(project)));
     } catch (err) {
+      setNotes([]);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       lock.current = false;
