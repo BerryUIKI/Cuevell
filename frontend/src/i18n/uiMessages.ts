@@ -2,7 +2,7 @@ import { agentWorkspace } from "./agentWorkspace";
 /** Primary-workflow messages. Untranslated preview locales fall back to English. */
 export const UI_ENGLISH = {
   ui_agent_brief_title: 'What would you like to achieve?',
-  ui_agent_brief_scope: 'This brief stays in this window until reload or close. Task execution is unavailable.',
+  ui_agent_brief_scope: 'Unsent drafts stay in this window until reload or close.',
   ui_agent_goal: 'Task brief',
   ui_agent_goal_hint: 'Describe the goal, references and deliverables…',
   ui_agent_brief_ready: 'Local draft · Nothing sent',
