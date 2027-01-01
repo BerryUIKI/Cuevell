@@ -92,7 +92,7 @@ describe('honest placeholder routes', () => {
 
     render(<TemplatesView />);
     expect(screen.getByText('Templates')).toBeTruthy();
-    expect(screen.getByText('Prompt templates and curated presets will appear here once a template library is connected.')).toBeTruthy();
+    expect(screen.getByText('Studio still life')).toBeTruthy();
     cleanup();
 
   });

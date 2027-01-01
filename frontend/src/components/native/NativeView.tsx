@@ -25,6 +25,7 @@ export function NativeView() {
   const ui = useUiText();
   const [paramsOpen, setParamsOpen] = useState(true);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const reference = useCreativeStore((state) => state.nativeReference);
   const readiness = useCreationReadiness();
   const refresh = useCreationSetupStore((state) => state.refresh);
 
@@ -56,7 +57,7 @@ export function NativeView() {
 
   const submit = () => {
     if (!prompt.trim() || isGenerating || !readiness.ready) return;
-    void executeCreativeAction();
+    void executeCreativeAction(undefined, reference);
   };
 
 
@@ -82,6 +83,15 @@ export function NativeView() {
                 )}
               </div>
 
+              {reference && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <img src={reference.imageUrl} alt={reference.label} className="h-14 w-14 rounded-control object-cover" />
+                  <Button size="sm" variant="outline" disabled={isGenerating}
+                    onClick={() => useCreativeStore.getState().setNativeReference(null)}>
+                    {ui('ui_clear_reference')}
+                  </Button>
+                </div>
+              )}
               <Field label={ui('ui_native_prompt')} htmlFor="native-prompt">
                 <TextArea
                   id="native-prompt"

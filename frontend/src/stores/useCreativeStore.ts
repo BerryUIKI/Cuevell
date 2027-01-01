@@ -17,6 +17,8 @@ interface CreativeState {
   connectionId: string;  // Stable connection ID (e.g., "comfyui-managed", "webui-managed")
   engineId: string;      // Legacy field - deprecated
   model: string;
+  nativeReference: ImageCardData | null;
+  setNativeReference: (image: ImageCardData | null) => void;
   referenceImage: ImageCardData | null;
   inpaintModalOpen: boolean;
   upscaleModalOpen: boolean;
@@ -53,7 +55,7 @@ interface CreativeState {
   openImg2Video: (img: ImageCardData) => void;
   closeModals: () => void;
   randomizeSeed: () => void;
-  executeCreativeAction: (override?: Partial<CreativeActionRequest>) => Promise<CreativeActionResult | null>;
+  executeCreativeAction: (override?: Partial<CreativeActionRequest>, source?: ImageCardData | null) => Promise<CreativeActionResult | null>;
   cancelGeneration: () => Promise<void>;
   uploadCanvasImage: (file: File, position?: { x: number; y: number }) => Promise<void>;
 }
@@ -69,6 +71,8 @@ export const useCreativeStore = create<CreativeState>((set, get) => ({
   connectionId: 'comfyui-managed',  // Default to managed ComfyUI connection
   engineId: 'managed_comfyui',      // Legacy field for backward compatibility
   model: 'v1-5-pruned-emaonly.safetensors',
+  nativeReference: null,
+  setNativeReference: (nativeReference) => set({ nativeReference }),
   referenceImage: null,
   inpaintModalOpen: false,
   upscaleModalOpen: false,
@@ -135,8 +139,9 @@ export const useCreativeStore = create<CreativeState>((set, get) => ({
     }
   },
 
-  executeCreativeAction: async (override) => {
-    const s = get();
+  executeCreativeAction: async (override, source) => {
+    const state = get();
+    const s = source === undefined ? state : { ...state, referenceImage: source };
     if (s.isGenerating) return null;
     const projectId = useProjectStore.getState().currentProject?.id;
     set({

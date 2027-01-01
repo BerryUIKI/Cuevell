@@ -20,6 +20,7 @@ function restoreWorkspace(canvas: Partial<ProjectCanvasData>) {
     prompt: canvas.draft?.prompt ?? defaults.prompt,
     negativePrompt: canvas.draft?.negativePrompt ?? defaults.negativePrompt,
     referenceImage: null,
+    nativeReference: null,
     inpaintModalOpen: false,
     upscaleModalOpen: false,
     videoModalOpen: false,
