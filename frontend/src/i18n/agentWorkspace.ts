@@ -31,6 +31,7 @@ export const agentWorkspace = {
   aw_replace_image: 'Replace the current Native reference image?',
   aw_preview: 'Preview and use image',
   aw_missing_asset: 'Image unavailable in this workspace. Check the library and try again.',
+  aw_previous: 'Earlier output · {step} · Revision {revision}',
   aw_quality: 'Automatic quality review',
   aw_disabled: 'Off',
   aw_limit: 'Correction limit · {n}',
