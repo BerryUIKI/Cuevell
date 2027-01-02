@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator, Callable
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
+from app.api.session_text import respond
 from app.core.creation_services import CreationServices
 from app.core.creative_tasks import CreativeQueueFull
 from app.schemas.creative import CreativeActionRequest, CreativeActionResult
@@ -16,6 +17,7 @@ from app.storage.task_store import TERMINAL_STATUSES
 
 def create_creative_router(get_services: Callable[[], CreationServices]) -> APIRouter:
     router = APIRouter(prefix='/api/v1/creative', tags=['Creative tasks'])
+    router.add_api_route("/session-text", respond, methods=["POST"])
 
     @router.post('/execute', response_model=CreativeActionResult)
     async def execute(req: CreativeActionRequest) -> CreativeActionResult:

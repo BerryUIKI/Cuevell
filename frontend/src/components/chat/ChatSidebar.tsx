@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Ellipsis, MessageCircle, Plus, Search, Trash2, X } from 'lucide-react';
+import { Ellipsis, Image, MessageCircle, Plus, Search, Trash2, X } from 'lucide-react';
 import { useUiText, type UiMessageKey } from '../../i18n/useUiText';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Field';
@@ -16,6 +16,7 @@ interface ChatSidebarProps {
   overlay: boolean;
   onClose?: () => void;
   onNew: () => void;
+  onSession?: () => void;
   onSelect: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
@@ -37,7 +38,7 @@ function displayTitle(conversation: ChatConversation, untitled: string): string 
  * the conversation list (`Conversations`, active row tinted with `--hover`).
  * Each row has a keyboard reachable actions menu (Rename / Delete).
  */
-export function ChatSidebar({ conversations, activeId, overlay, onClose, onNew, onSelect, onRename, onDelete }: ChatSidebarProps) {
+export function ChatSidebar({ conversations, activeId, overlay, onClose, onNew, onSession, onSelect, onRename, onDelete }: ChatSidebarProps) {
   const ui = useUiText();
   const [query, setQuery] = useState('');
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -97,6 +98,7 @@ export function ChatSidebar({ conversations, activeId, overlay, onClose, onNew, 
             {ui('ui_chat_new')}
           </Button>
 
+          {onSession && <Button variant="ghost" icon={Plus} className="mt-1 w-full" onClick={onSession}>{ui('ui_chat_session_new')}</Button>}
           <div className="relative mt-3">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary" aria-hidden="true" strokeWidth={1.75} />
             <Input
@@ -127,8 +129,9 @@ export function ChatSidebar({ conversations, activeId, overlay, onClose, onNew, 
           ) : (
             <ul className="space-y-0.5">
               {visible.map((conversation) => {
+                const HistoryIcon = conversation.session ? MessageCircle : Image;
                 const active = conversation.id === activeId;
-                const title = displayTitle(conversation, untitled);
+                const title = displayTitle(conversation, conversation.session ? ui('ui_chat_session_new') : untitled);
                 return (
                   <li key={conversation.id} className="relative">
                     <div
@@ -141,10 +144,11 @@ export function ChatSidebar({ conversations, activeId, overlay, onClose, onNew, 
                         type="button"
                         onClick={() => { onSelect(conversation.id); if (overlay && onClose) onClose(); }}
                         aria-current={active ? 'page' : undefined}
+                        data-context={conversation.session ? 'session' : 'independent'}
                         title={conversation.title ? `${title} · ${formatRelativeTime(conversation.updatedAt)}` : title}
                         className="cv-focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-2.5 text-left text-[14px] font-[450] text-text"
                       >
-                        <MessageCircle className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" strokeWidth={1.75} />
+                        <HistoryIcon className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" strokeWidth={1.75} />
                         <span className="min-w-0 flex-1 truncate">{title}</span>
                       </button>
                       <button

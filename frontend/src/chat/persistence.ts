@@ -191,6 +191,7 @@ export function parseConversation(value: unknown): ChatConversation | null {
   const now = new Date().toISOString();
   return {
     id,
+    session: value.session === true,
     title: str(value.title),
     createdAt: str(value.createdAt, now),
     updatedAt: str(value.updatedAt, now),
@@ -241,6 +242,7 @@ export function serializeChatState(state: {
 }): string {
   const conversations = state.conversations.map((conversation) => ({
     id: conversation.id,
+    session: conversation.session,
     title: conversation.title,
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,

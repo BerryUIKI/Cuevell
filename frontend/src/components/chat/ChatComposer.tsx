@@ -22,6 +22,8 @@ interface ChatComposerProps {
   onOpenReferencePicker: () => void;
   onDropImages: (files: File[]) => void;
   onSubmit: () => void;
+  onAskToggle?: () => void;
+  onEnhance?: () => void;
   onCancel: () => void;
   onOpenSettings: () => void;
 }
@@ -34,7 +36,7 @@ const SELECT_CLASS = 'h-8 rounded-control border-transparent bg-hover pl-2.5 pr-
  */
 export function ChatComposer({
   conversation, modelOptions, busy, uploading, canSubmit,
-  onDraftChange, onSettingsChange, onRemoveReference, onOpenReferencePicker, onDropImages, onSubmit, onCancel, onOpenSettings,
+  onDraftChange, onSettingsChange, onRemoveReference, onOpenReferencePicker, onDropImages, onSubmit, onAskToggle, onEnhance, onCancel, onOpenSettings,
 }: ChatComposerProps) {
   const ui = useUiText();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -67,7 +69,7 @@ export function ChatComposer({
 
   return (
     <div className="relative shrink-0 px-5 pb-5 pt-2.5">
-      {noModel && (
+      {noModel && !conversation.asking && (
         <div role="status" className="mx-auto mb-2 flex max-w-[706px] flex-wrap items-center gap-2 rounded-control border border-line bg-bg px-3 py-2 text-xs text-secondary">
           <span className="min-w-0 flex-1">{ui('ui_chat_no_model')}</span>
           <button type="button" onClick={onOpenSettings} className="cv-focus-ring rounded-[7px] px-1.5 py-0.5 font-medium text-focus hover:underline">
@@ -174,10 +176,12 @@ export function ChatComposer({
           >
             {CHAT_COUNTS.map((count) => <option key={count} value={count}>{countLabel(count, ui)}</option>)}
           </Select>
+          {onEnhance && !conversation.asking && <Button type="button" size="icon-sm" variant="ghost" aria-label={ui('ui_chat_enhance')} title={ui('ui_chat_enhance')} onClick={onEnhance} disabled={busy || !conversation.draft.trim()}>✦</Button>}
+          {conversation.session && <Button type="button" variant={conversation.asking ? 'primary' : 'outline'} aria-pressed={!!conversation.asking} disabled={busy} onClick={onAskToggle}>{ui('ui_chat_ask')}</Button>}
           <span className="ml-auto hidden items-center gap-2 text-xs text-secondary sm:flex">
-            <span>{ui('ui_chat_composer_hint')}</span>
+            <span>{conversation.asking ? ui('ui_chat_ask_hint') : ui('ui_chat_composer_hint')}</span>
           </span>
-          {busy ? (
+          {conversation.textPending ? <span role="status">{ui('ui_chat_text_busy')}</span> : busy ? (
             <Button
               type="button"
               variant="secondary"
@@ -194,8 +198,8 @@ export function ChatComposer({
               type="submit"
               variant="primary"
               size="icon"
-              aria-label={ui('ui_chat_send')}
-              title={canSubmit ? ui('ui_chat_send') : ui('ui_chat_send_needs_prompt')}
+              aria-label={conversation.asking ? ui('ui_chat_ask') : ui('ui_chat_send')}
+              title={conversation.asking ? ui('ui_chat_ask') : canSubmit ? ui('ui_chat_send') : ui('ui_chat_send_needs_prompt')}
               disabled={!canSubmit || uploading}
               className="h-9 w-9 rounded-control bg-text text-panel disabled:opacity-45"
             >

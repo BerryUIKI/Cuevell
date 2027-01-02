@@ -147,6 +147,9 @@ export interface ChatComposerSettings {
 }
 
 export interface ChatConversation {
+  session?: boolean;
+  asking?: boolean;
+  textPending?: boolean;
   id: string;
   title: string;
   createdAt: string;

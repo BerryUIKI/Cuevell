@@ -11,6 +11,7 @@ import { useTabStore } from '../../stores/useTabStore';
 import { go } from '../../router/router';
 import { useVisibleRefresh } from '../../api/workspace';
 import { uploadChatReference } from '../../api/chatGeneration';
+import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { ChatSidebar } from './ChatSidebar';
 import { ChatFeed } from './ChatFeed';
@@ -97,6 +98,7 @@ export function ChatView() {
 
   const [historyOpen, setHistoryOpen] = useState(!narrowHistory);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [transfer, setTransfer] = useState<{ reference: ChatReference; request: ChatRequestSnapshot } | null>(null);
   const [planReview, setPlanReview] = useState<ChatRequestSnapshot | null>(null);
   const [selected, setSelected] = useState<{ messageId: string; resultIndex: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -191,11 +193,17 @@ export function ChatView() {
     [providers, models, engines, modelAction],
   );
 
+  const startSession = () => {
+    useChatStore.getState().createConversation({ session: true });
+    setSelected(null);
+    if (narrowHistory) setHistoryOpen(false);
+  };
+
   if (!active) {
     return (
       <div className="relative flex min-h-0 flex-1">
         {historyOpen && (
-          <ChatSidebar
+          <ChatSidebar onSession={startSession}
             conversations={conversations}
             activeId={activeId}
             overlay={narrowHistory}
@@ -216,8 +224,8 @@ export function ChatView() {
     );
   }
 
-  const busy = conversationBusy(active);
-  const canSubmit = (active.draft.trim().length > 0 || Boolean(active.reference)) && modelOptions.length > 0 && !busy && !uploading;
+  const busy = conversationBusy(active) || Boolean(active.textPending);
+  const canSubmit = active.draft.trim().length > 0 && (active.asking || modelOptions.length > 0) && !busy && !uploading;
   const creationsCount = conversationCreations(active).length;
   const activeSelectedKey = selected ? `${selected.messageId}:${selected.resultIndex}` : null;
 
@@ -257,7 +265,15 @@ export function ChatView() {
     }
   };
 
+  const requestText = async (intent: 'ask' | 'enhance') => {
+    if (!await useChatStore.getState().requestText(active.id, intent)) showNotice(ui('ui_chat_text_error'));
+  };
+
   const onSubmit = () => {
+    if (active.asking) {
+      void requestText('ask');
+      return;
+    }
     const snapshot = useChatStore.getState().previewRequest(active.id);
     if (!snapshot) {
       showNotice(modelOptions.length === 0 ? ui('ui_chat_no_model') : ui('ui_chat_send_needs_prompt'));
@@ -335,7 +351,7 @@ export function ChatView() {
   return (
     <div className="relative flex min-h-0 flex-1">
       {historyOpen && (
-        <ChatSidebar
+        <ChatSidebar onSession={startSession}
           conversations={conversations}
           activeId={active.id}
           overlay={narrowHistory}
@@ -355,7 +371,8 @@ export function ChatView() {
           {!historyOpen && (
             <Button variant="ghost" size="icon-sm" icon={Plus} aria-label={ui('ui_chat_new')} title={ui('ui_chat_new')} onClick={() => useChatStore.getState().createConversation()} />
           )}
-          <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium text-text">{active.title || ui('ui_chat_title_untitled')}</h1>
+          <span className="rounded-control bg-hover px-2 py-1 text-xs text-secondary">{active.session ? ui('ui_chat_session') : ui('ui_chat_independent')}</span>
+          <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium text-text">{active.title || (active.session ? ui('ui_chat_session_new') : ui('ui_chat_title_untitled'))}</h1>
           <button
             type="button"
             onClick={() => useCreationsPreference.getState().toggle(creationsColumn)}
@@ -390,6 +407,8 @@ export function ChatView() {
           onRemoveReference={() => applyReference(null)}
           onOpenReferencePicker={() => setPickerOpen(true)}
           onDropImages={(files) => void addFiles(files)}
+          onAskToggle={() => useChatStore.getState().toggleAsk(active.id)}
+          onEnhance={() => void requestText('enhance')}
           onSubmit={onSubmit}
           onCancel={() => { if (activeJobMessageId) void useChatStore.getState().cancelJob(active.id, activeJobMessageId); }}
           onOpenSettings={() => go('settings')}
@@ -415,6 +434,12 @@ export function ChatView() {
               showNotice(ui('ui_chat_no_reference_action'));
             }
           }}
+          onContinue={(creation) => {
+            const reference = referenceFromResult(creation.result, creation.conversationId, 'Image ' + creation.label);
+            const request = active.messages.find(item => item.id === creation.messageId)?.job?.request;
+            if (reference && request) setTransfer({ reference, request });
+            else showNotice(ui('ui_chat_no_reference_action'));
+          }}
           onNewChatWithImage={startNewChatWithImage}
           onDownload={(creation) => void download(creation)}
           overlay={!creationsColumn}
@@ -432,6 +457,32 @@ export function ChatView() {
         />
       )}
 
+      {transfer && (
+        <Modal title={ui('ui_chat_continue')} onClose={() => setTransfer(null)}>
+          <img src={transfer.reference.previewUrl} alt={transfer.reference.name} className="h-40 w-full rounded-control object-contain" />
+          <p className="my-2 text-sm text-secondary">{transfer.request.modelLabel} · {transfer.request.ratio}</p>
+          <p className="mb-4 max-h-24 overflow-auto break-words text-sm">{transfer.request.prompt}</p>
+          <div className="flex max-h-52 flex-col gap-2 overflow-auto">
+            <Button variant="primary" onClick={() => {
+              useChatStore.getState().createConversation({
+                session: true, reference: transfer.reference, settings: { ratio: transfer.request.ratio },
+              });
+              setTransfer(null);
+              setSelected(null);
+            }}>{ui('ui_chat_session_new')}</Button>
+            {conversations.filter(item => item.session && !item.reference && !item.textPending && !conversationBusy(item)).map(item => (
+              <Button key={item.id} variant="outline" onClick={() => {
+                const store = useChatStore.getState();
+                if (item.asking) store.toggleAsk(item.id);
+                store.setReference(item.id, transfer.reference);
+                store.setActive(item.id);
+                setTransfer(null);
+                setSelected(null);
+              }}>{item.title || ui('ui_chat_session')}</Button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {planReview && (
         <PlanReviewDialog
           snapshot={planReview}
