@@ -23,6 +23,9 @@ import { AgentChatMessage, AgentProposal, CreativeActionResult, ImageCardData } 
 import { AgentPanelNotice } from './AgentPanelNotice';
 import { useCanvasStore } from '../../stores/useCanvasStore';
 import { useProjectStore } from '../../stores/useProjectStore';
+import { go } from '../../router/router';
+import { useChatStore } from '../../stores/useChatStore';
+import { useTabStore } from '../../stores/useTabStore';
 import { useAgentStore } from '../../stores/useAgentStore';
 import { nextResultPosition } from '../../utils/canvasPlacement';
 import { formatDateTime } from '../../i18n/format';
@@ -53,7 +56,25 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
     },
   ];
   const appendMessage = (message: AgentChatMessage) => useAgentStore.getState().append(conversationKey, message);
-  const [inputText, setInputText] = useState('');
+  const inputText = useAgentStore(state => state.drafts[conversationKey] ?? '');
+  const setInputText = (text: string) => useAgentStore.setState(state => ({
+    drafts: { ...state.drafts, [conversationKey]: text },
+  }));
+
+  const generateImage = () => {
+    const draft = inputText.trim();
+    if (!draft || isLoading) return;
+    const chat = useChatStore.getState();
+    chat.hydrate();
+    const reference = selectedAssetId ? {
+      assetId: selectedAssetId, name: selectedAssetId,
+      previewUrl: '/api/v1/assets/' + encodeURIComponent(selectedAssetId) + '/content',
+    } : null;
+    const id = chat.createConversation({ draft, reference, autoSubmit: true });
+    useTabStore.getState().openTab('chat', { id: 'chat:' + id, title: draft.slice(0, 36) });
+    setInputText('');
+    go('chat');
+  };
   const [isLoading, setIsLoading] = useState(false);
   const [executingProposalId, setExecutingProposalId] = useState<string | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
@@ -533,7 +554,13 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
       {/* Input Box */}
       <div className="p-3 border-t border-slate-800 bg-slate-950/80">
-        {onOpenCanvas && <button type="button" onClick={onOpenCanvas} className="mb-2 rounded-control border border-line px-3 py-1 text-xs hover:bg-hover">{ui('ui_agent_canvas')}</button>}
+        <div className="mb-2 flex flex-wrap gap-2">
+          <button type="button" disabled={isLoading || !inputText.trim()} onClick={generateImage}
+            className="rounded-control border border-line px-3 py-1.5 text-xs hover:bg-hover disabled:opacity-50">
+            {ui('ui_generate_image')}
+          </button>
+          {onOpenCanvas && <button type="button" onClick={onOpenCanvas} className="rounded-control border border-line px-3 py-1.5 text-xs hover:bg-hover">{ui('ui_agent_canvas')}</button>}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
