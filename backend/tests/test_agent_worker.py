@@ -94,3 +94,40 @@ async def test_alerts_persist_and_follow_only_the_current_revision(workspace: Da
     assert await memory.dismiss(plan.id, done.revision)
     assert not await memory.alerts()
     await workspace.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("verdict", [None, "match", "mismatch", "unclear"])
+async def test_visual_review_background_decisions(
+    workspace: DatabaseManager, monkeypatch: pytest.MonkeyPatch, verdict: str | None,
+) -> None:
+    from types import SimpleNamespace
+
+    from app.core.agent_vision import Critique
+
+    plan = await tasks.create(tasks.Brief(
+        goal="Bridge", background=True, vision=True, model="local.safetensors"
+    ))
+    plan.cursor = 1
+    plan.status = "running"
+    plan.outputs.append(tasks.Output(step="image", revision=1, run_id="run"))
+    await tasks.save(plan)
+    result = SimpleNamespace(status="succeeded", outputs={"asset_id": "asset"})
+    monkeypatch.setattr(tasks.creative_tasks.store, "get_task", AsyncMock(return_value=result))
+    monkeypatch.setattr(tasks, "review_image", AsyncMock(return_value=tasks.ImageReview(readable=True, findings=[])))
+    evidence = {"verdict": verdict, "evidence": "Example observation"}
+    report = Critique.model_validate(dict(subject=evidence, composition=evidence, style=evidence)) if verdict else None
+    assess = AsyncMock(return_value=report)
+    monkeypatch.setattr(tasks, "critique", assess)
+    await worker.sweep()
+    await workspace.close()
+    saved = await tasks.load(plan.id, None)
+    assert saved.outputs[-1].visual == report
+    assert saved.outputs[-1].visual_unavailable == (report is None)
+    assert saved.status == ("completed" if verdict == "match" else "attention")
+    assert (await memory.alerts())[0].status == saved.status
+    if saved.status == "attention":
+        done = await tasks.transition(saved.id, tasks.Command(action="accept", revision=saved.revision))
+        assert done.status == "completed"
+    assess.assert_awaited_once_with("asset", None, "Bridge", "Bridge")
+    await workspace.close()
