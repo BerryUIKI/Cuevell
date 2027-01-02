@@ -30,7 +30,7 @@ import { StatusBar } from './components/shell/StatusBar';
 import { NewTabDialog, SearchDialog, TasksDialog } from './components/shell/ShellDialogs';
 import { CanvasToolbar } from './components/shell/CanvasToolbar';
 import { EngineHubView } from './components/shell/EngineHubView';
-import { normalizeInitialHash, useRoute } from './router/router';
+import { go, normalizeInitialHash, useRoute, type RouteLocation } from './router/router';
 import type { RouteId } from './router/routes';
 import { HomeView } from './components/home/HomeView';
 import { ChatView } from './components/chat/ChatView';
@@ -59,6 +59,17 @@ const SettingsView = lazy(() => import('./components/settings/SettingsView').the
 export default function App() {
   const ui = useUiText();
   const route = useRoute();
+  const lastSurface = useRef<RouteLocation | null>(null);
+  const fullAgent = route.id === 'work';
+  useEffect(() => {
+    if (route.id !== 'work') lastSurface.current = route;
+  }, [route]);
+
+  const leaveAgent = (dock: boolean) => {
+    setShowAgentPanel(dock);
+    const previous = lastSurface.current;
+    if (fullAgent) go(previous?.id ?? 'home', { query: Object.fromEntries(previous?.query ?? []) });
+  };
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
   const [comfyStatus, setComfyStatus] = useState<ComfyStatus | null>(null);
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus | null>(null);
@@ -433,7 +444,7 @@ export default function App() {
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <NavRail />
+        <NavRail agentOpen={showAgentPanel || fullAgent} onAgent={() => leaveAgent(!fullAgent && !showAgentPanel)} />
         <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-panel" aria-label={ui(`ui_route_${routeLabelSegment(activeView)}` as Parameters<typeof ui>[0])}>
           <Suspense fallback={<div role="status" className="flex flex-1 items-center justify-center text-sm text-secondary">{ui('ui_loading_workspace')}</div>}>
             {activeView === 'home' && (
@@ -475,11 +486,20 @@ export default function App() {
           </Suspense>
         </main>
 
-        {/* Persistent Collapsible Right Sidebar AI Agent (Canvas context menu toggle) */}
-        {showAgentPanel && activeView !== 'chat' && (
-          <aside className="z-30 h-full w-96 shrink-0 border-l border-line bg-panel shadow-dialog" aria-label={ui('ui_creative_assistant')}>
+        {/* Keep the same conversation mounted when the task workspace opens. */}
+        {(showAgentPanel || fullAgent) && (
+          <aside className={fullAgent
+            ? 'z-30 h-full w-[42%] min-w-80 shrink-0 border-l border-line bg-panel'
+            : 'z-30 h-full w-96 max-w-full shrink-0 border-l border-line bg-panel shadow-dialog max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:h-auto'} aria-label={ui('ui_creative_assistant')}>
             <Suspense fallback={<p role="status" className="p-4 text-sm text-secondary">{ui('ui_loading_assistant')}</p>}>
-              <AgentPanel isOpen={showAgentPanel} onClose={() => setShowAgentPanel(false)} inline />
+              <AgentPanel key={projectId ?? ''} isOpen inline expanded={fullAgent}
+                canvasActive={activeView === 'canvas'}
+                onResize={() => {
+                  if (fullAgent) leaveAgent(true);
+                  else { setShowAgentPanel(true); go('work'); }
+                }}
+                onOpenCanvas={() => { setShowAgentPanel(true); go('canvas'); }}
+                onClose={() => leaveAgent(false)} />
             </Suspense>
           </aside>
         )}

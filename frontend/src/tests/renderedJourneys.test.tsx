@@ -10,6 +10,7 @@ import { useCreativeStore } from '../stores/useCreativeStore';
 import { useCanvasStore } from '../stores/useCanvasStore';
 import { CreationDock } from '../components/canvas/CreationDock';
 import { AgentPanel } from '../components/agent/AgentPanel';
+import { useChatStore } from '../stores/useChatStore';
 import { useAgentStore } from '../stores/useAgentStore';
 import { acceptsCanvasShortcut } from '../utils/canvasShortcuts';
 
@@ -107,5 +108,24 @@ describe('rendered first-image and accessibility journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1].conversation_id).toBe('conversation');
+  });
+
+  it('keeps the Agent draft through expansion and hands only explicit input to image generation', () => {
+    useAgentStore.setState({ drafts: {}, conversations: { unassigned: { messages: [] } } });
+    useChatStore.getState().resetForTests();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+    const resize = vi.fn();
+    const canvas = vi.fn();
+    const panel = render(<AgentPanel isOpen inline onClose={vi.fn()} onResize={resize} />);
+    fireEvent.change(screen.getByLabelText('Message to Creative Assistant'), { target: { value: 'Warm coast' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Agent' }));
+    expect(resize).toHaveBeenCalledOnce();
+    panel.rerender(<AgentPanel isOpen inline expanded canvasActive={false} onResize={resize} onOpenCanvas={canvas} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Canvas' }));
+    expect(canvas).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Image' }));
+    const state = useChatStore.getState();
+    expect(state.pendingAutoSubmit).toBe(state.activeId);
+    expect(state.conversations[0]).toMatchObject({ draft: 'Warm coast', reference: null, messages: [] });
   });
 });

@@ -9,7 +9,7 @@ import { cn } from '../../utils/cn';
  * study. Expanded: labelled list with the same order. Active item uses the
  * tinted square plus the focus colour and `aria-current="page"`.
  */
-export function NavRail() {
+export function NavRail({ onAgent, agentOpen }: { onAgent?: () => void; agentOpen?: boolean } = {}) {
   const ui = useUiText();
   const activeView = useNavigationStore((state) => state.activeView);
   const isCollapsed = useNavigationStore((state) => state.isRailCollapsed);
@@ -24,14 +24,15 @@ export function NavRail() {
       <li key={route}>
         <button
           type="button"
-          onClick={() => go(route)}
+          onClick={route === 'work' && onAgent ? onAgent : () => go(route)}
+          aria-pressed={route === 'work' ? agentOpen : undefined}
           aria-label={label}
           aria-current={active ? 'page' : undefined}
           title={isCollapsed ? label : undefined}
           className={cn(
             'cv-focus-ring flex items-center rounded-control text-secondary transition-colors duration-base',
             isCollapsed ? 'h-[42px] w-[42px] justify-center' : 'h-10 w-full gap-3 px-3 text-sm',
-            active ? 'bg-nav-active text-focus' : 'hover:bg-hover hover:text-text',
+            active || (route === 'work' && agentOpen) ? 'bg-nav-active text-focus' : 'hover:bg-hover hover:text-text',
           )}
         >
           <Icon className={cn('shrink-0', isCollapsed ? 'h-[21px] w-[21px]' : 'h-[19px] w-[19px]')} aria-hidden="true" strokeWidth={1.75} />

@@ -7,6 +7,7 @@ interface Conversation {
 }
 
 interface AgentState {
+  drafts: Record<string, string>;
   conversations: Record<string, Conversation>;
   append: (project: string, message: AgentChatMessage) => void;
   setIdentity: (project: string, id: string) => void;
@@ -16,6 +17,7 @@ interface AgentState {
 // The backend owns durable transcripts. Retain panel state across navigation;
 // reload uses the saved project/conversation identity to restore the transcript.
 export const useAgentStore = create<AgentState>((set) => ({
+  drafts: {},
   conversations: {},
   append: (project, message) => set((state) => ({ conversations: { ...state.conversations,
     [project]: { ...state.conversations[project], messages: [...(state.conversations[project]?.messages ?? []), message].slice(-100) },
