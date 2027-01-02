@@ -7,17 +7,19 @@ Product authority: [Vision](PRODUCT_VISION.md) and [PRD](PRD.md).
 
 Retain the existing React/TypeScript, Zustand, Tailwind and FastAPI foundation where useful. Refactor incrementally rather than rewriting the prototype indiscriminately.
 
-The Rust launcher owns Cuevell application bootstrap and presents the environment manager. The creative UI exposes Chat, Native, Canvas and an independent Work space. The backend remains authoritative for projects, assets, model inventory, execution, secrets and managed-engine installation/runtime supervision. The launcher calls these services through a versioned local interface after bootstrap; engine and model logic must not be duplicated in Rust. Local engines and cloud providers are optional adapters. The core starts without GPU packages.
+The Rust launcher owns Cuevell application bootstrap and presents the environment manager. Home leads with Chat and Canvas. Native is for advanced diagnostics. One global Cuevell Agent shares conversations and tasks between its panel and full workspace. The backend remains authoritative for projects, assets, model inventory, execution, secrets and managed-engine installation/runtime supervision. The launcher calls these services through a versioned local interface after bootstrap; engine and model logic must not be duplicated in Rust. Local engines and cloud providers are optional adapters. The core starts without GPU packages.
 
 API-first means a complete cloud-only path remains available. It does not diminish the approved NVIDIA/local installation experience.
 
 ## Shared operations
 
+Follow the [Desktop interaction contract](DESKTOP_INFORMATION_ARCHITECTURE.md). Independent Chat requests carry explicit inputs without a Session ID or prior turns. Contextual requests carry a scoped Session ID and explicit Generate or Ask intent. Generate requires image output. Ask permits a text response only. Keep global Agent memory out of automatic Chat context.
+
 Use the [workspace data model](CREATIVE_WORKSPACE.md). Migrate legacy file assets to media records with a reversible ID mapping. Preserve layouts, files and lineage. Never automatically promote every file to a curated asset. The implemented local data layer is described in [LOCAL_WORKSPACE_ARCHITECTURE.md](LOCAL_WORKSPACE_ARCHITECTURE.md) with its [local API contract](LOCAL_WORKSPACE_API.md).
 
-Chat, Native, Canvas and [Work](GLOBAL_AGENTS.md) submit typed creative operations with actor, workspace, optional project, source versions, action, parameters and explicit destinations. The Creative Engine checks access, creates immutable runs and records provenance. Separate placement and library actions from inference. The [Model Gateway](MODEL_GATEWAY.md) resolves capabilities and routes inference. Store protected account sessions separately from provider credentials.
+Chat, Native, Canvas and [Cuevell Agent](GLOBAL_AGENTS.md) submit typed creative operations with actor, workspace, optional project, source versions, action, parameters and explicit destinations. The Creative Engine checks access, creates immutable runs and records provenance. Separate placement and library actions from inference. The [Model Gateway](MODEL_GATEWAY.md) resolves capabilities and routes inference. Store protected account sessions separately from provider credentials.
 
-Persist Work briefs, scoped memory references, child dependencies, checkpoints and approval events outside individual inference jobs. Revalidate authorization before dispatch. On a cache miss enforce [spending controls](AGENT_BUDGET.md) before any paid Agent call. Correlate run, reservation and provider request IDs. Keep task metadata outside semantic cache identity unless it changes inputs.
+Persist Agent briefs, scoped memory references, child dependencies, checkpoints and approval events outside individual inference jobs. Revalidate authorization before dispatch. On a cache miss enforce [spending controls](AGENT_BUDGET.md) before any paid Agent call. Correlate run, reservation and provider request IDs. Keep task metadata outside semantic cache identity unless it changes inputs.
 
 ## Components
 
@@ -80,7 +82,7 @@ Test DAG cycles, binding changes, actual upstream output changes, mask/model cha
 
 ## Storage and Credentials
 
-Keep all workspace content, including Work memory and task checkpoints, on device at launch. Do not sync content on account changes. Keep CowBot identity, API access and billing separate from local ownership. Route BYOK directly to the chosen provider without forwarding its credentials to CowBot. Disclose remote input transfers before dispatch.
+Keep all workspace content, including Agent memory and task checkpoints, on device at launch. Do not sync content on account changes. Keep CowBot identity, API access and billing separate from local ownership. Route BYOK directly to the chosen provider without forwarding its credentials to CowBot. Disclose remote input transfers before dispatch.
 
 Use a small local database (SQLite is the implementation default) plus managed asset files. Keep project documents versioned, writes atomic, and filesystem/database reconciliation recoverable. Download generated remote media while it is available; external user imports may remain referenced with missing-file recovery.
 

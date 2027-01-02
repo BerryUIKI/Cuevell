@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Cuevell (repository/package/runtime identifiers still say `berry` / `ai-workflow` / `Berry AI Studio`) is an AI-native desktop creative workspace: React/TypeScript + Vite + Tailwind + Zustand frontend, FastAPI/Python backend, and a Rust desktop shell/launcher. Chat, Native, Canvas and Agent (internally still route id `work`, `components/work/WorkView.tsx`) are peer modes; Home's primary entries are Chat, Canvas and Agent. User-visible text says **Agent**; internal identifiers (`work`, `WorkView`, `useAgentStore`) are kept for link/code stability.
+Cuevell (repository/package/runtime identifiers still say `berry` / `ai-workflow` / `Berry AI Studio`) is an AI-native desktop creative workspace: React/TypeScript + Vite + Tailwind + Zustand frontend, FastAPI/Python backend, and a Rust desktop shell/launcher. Home leads with Chat and Canvas. Native is for advanced diagnostics. One global Cuevell Agent shares conversations and tasks between its panel and full workspace. Preserve internal identifiers such as `work`, `WorkView` and `useAgentStore` for compatibility.
 
 Read before implementing: `AGENTS.md`, `BRANCHING_STRATEGY.md`, `docs/PRODUCT_VISION.md`, `docs/PRD.md` (D01–D09 acceptance), `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`. Topic docs live in `docs/`: `GLOBAL_AGENTS.md`, `AGENT_BUDGET.md`, `MODEL_GATEWAY.md`, `COWBOT_ACCOUNT_CONTRACT.md`, `SERVICE_BOUNDARIES.md`, `LOCAL_WORKSPACE_ARCHITECTURE.md`, `LOCAL_WORKSPACE_API.md`, `RELEASE_ACCEPTANCE_GATE.md`. Product design source is the sibling repo `../Cuevell-Brand-Identity` (`design-system/`).
 

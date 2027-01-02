@@ -4,7 +4,7 @@
 
 **An AI-native creative workspace for experienced creators.**
 
-Our [Desktop roadmap](docs/ROADMAP.md) brings Chat, direct model controls and Canvas together with shared media and a dedicated Global Agent workspace. See the [product review](docs/PRODUCT_DISCOVERY.md) for planned capabilities.
+Home leads with Chat and Canvas. Native is for advanced diagnostics. One global Cuevell Agent shares conversations and tasks between its panel and full workspace. See the [Desktop interaction contract](docs/DESKTOP_INFORMATION_ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
 
 [![CI](https://github.com/BerryUIKI/Cuevell/actions/workflows/ci.yml/badge.svg)](https://github.com/BerryUIKI/Cuevell/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)

@@ -1,5 +1,7 @@
 # Product Discovery v0.4
 
+> Historical snapshot. For current navigation, context and consent use the [Desktop interaction contract](DESKTOP_INFORMATION_ARCHITECTURE.md) and [PRD](PRD.md).
+
 This review incorporates v0.3 and the owner's corrections. It describes product intent. Release evidence remains separate.
 
 ## The creative journey
