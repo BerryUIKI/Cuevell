@@ -66,6 +66,14 @@ describe('NavRail', () => {
     expect(useNavigationStore.getState().activeView).toBe('home'); // App syncs activeView from the route
   });
 
+  it('opens the global assistant without replacing the current surface', () => {
+    const open = vi.fn();
+    render(<NavRail onAgent={open} agentOpen={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Agent' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(getLocationSnapshot().id).toBe('home');
+  });
+
   it('collapses and expands through the rail toggle', () => {
     render(<NavRail />);
     const toggle = screen.getByRole('button', { name: 'Expand navigation' });

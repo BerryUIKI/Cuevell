@@ -17,7 +17,7 @@ import {
   ChevronDown,
   ChevronRight,
   AlertTriangle,
-  PanelRightClose,
+  Maximize2, Minimize2,
 } from 'lucide-react';
 import { AgentChatMessage, AgentProposal, CreativeActionResult, ImageCardData } from '../../types/creative';
 import { AgentPanelNotice } from './AgentPanelNotice';
@@ -32,9 +32,13 @@ interface AgentPanelProps {
   isOpen: boolean;
   onClose: () => void;
   inline?: boolean;
+  expanded?: boolean;
+  canvasActive?: boolean;
+  onResize?: () => void;
+  onOpenCanvas?: () => void;
 }
 
-export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline = false }) => {
+export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline = false, expanded, onResize, onOpenCanvas, canvasActive = true }) => {
   const ui = useUiText();
   const projectId = useProjectStore((state) => state.currentProject?.id);
   const conversationKey = projectId ?? 'unassigned';
@@ -75,7 +79,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
   const selectedNodeId = useCanvasStore((s) => s.selectedNodeId);
   const nodes = useCanvasStore((s) => s.nodes);
-  const selectedNode = nodes.find((n) => n.id === selectedNodeId);
+  const selectedNode = canvasActive ? nodes.find((n) => n.id === selectedNodeId) : undefined;
   const selectedAssetId = selectedNode?.data?.assetId as string | undefined;
 
   const scrollToBottom = () => {
@@ -269,15 +273,17 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            onClick={onClose}
-            title={ui("ui_collapse_sidebar")}
+          {onResize && <button
+            onClick={onResize}
+            aria-label={ui(expanded ? "ui_agent_dock" : "ui_agent_expand")}
+            title={ui(expanded ? "ui_agent_dock" : "ui_agent_expand")}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
           >
-            <PanelRightClose className="h-4 w-4" />
-          </button>
+            {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>}
           <button
             onClick={onClose}
+            aria-label={ui("ui_close_assistant")}
             title={ui("ui_close_assistant")}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
           >
@@ -527,6 +533,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
       {/* Input Box */}
       <div className="p-3 border-t border-slate-800 bg-slate-950/80">
+        {onOpenCanvas && <button type="button" onClick={onOpenCanvas} className="mb-2 rounded-control border border-line px-3 py-1 text-xs hover:bg-hover">{ui('ui_agent_canvas')}</button>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
