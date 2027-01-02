@@ -175,7 +175,7 @@ describe('ChatView layout and sidebar', () => {
   it('shows the empty history message and new chat button', () => {
     render(<ChatSidebar conversations={[]} activeId={null} overlay={false} onNew={vi.fn()} onSelect={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('No conversations yet.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'New chat' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New Chat' })).toBeTruthy();
   });
 
   it('turns the history into a closed overlay drawer on narrow windows and opens it explicitly', () => {
@@ -188,7 +188,7 @@ describe('ChatView layout and sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Toggle conversation history' }));
     const aside = screen.getByRole('complementary', { name: 'Chat history' });
     expect(aside.className).toContain('absolute');
-    expect(container.textContent).toContain('Conversations');
+    expect(container.textContent).toContain('Sessions and Chat history');
     // Choosing a conversation closes the drawer again.
     fireEvent.click(within(aside).getAllByRole('button', { name: /Narrow thread/ })[0]);
     expect(screen.queryByRole('complementary', { name: 'Chat history' })).toBeNull();
@@ -611,4 +611,18 @@ describe('ChatView reference picker and cross-conversation boundaries', () => {
     fireEvent.change(input, { target: { files: [new File(['x'], 'up.png', { type: 'image/png' })] } });
     await waitFor(() => expect(useChatStore.getState().conversations[0].reference?.assetId).toBe('asset-upload'));
   });
+});
+
+it('enters Ask in a Session and clears it on New Chat', () => {
+  stubBackend();
+  setViewport(1440);
+  useChatStore.getState().hydrate();
+  useChatStore.getState().createConversation();
+  render(<ChatView />);
+  fireEvent.click(screen.getByRole('button', { name: 'New Session' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+  expect(useChatStore.getState().conversations[0].asking).toBe(true);
+  fireEvent.click(screen.getAllByRole('button', { name: 'New Chat' })[0]);
+  expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
+  expect(useChatStore.getState().conversations[0].session).toBe(false);
 });

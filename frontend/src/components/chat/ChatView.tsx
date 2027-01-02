@@ -191,11 +191,17 @@ export function ChatView() {
     [providers, models, engines, modelAction],
   );
 
+  const startSession = () => {
+    useChatStore.getState().createConversation({ session: true });
+    setSelected(null);
+    if (narrowHistory) setHistoryOpen(false);
+  };
+
   if (!active) {
     return (
       <div className="relative flex min-h-0 flex-1">
         {historyOpen && (
-          <ChatSidebar
+          <ChatSidebar onSession={startSession}
             conversations={conversations}
             activeId={activeId}
             overlay={narrowHistory}
@@ -216,8 +222,8 @@ export function ChatView() {
     );
   }
 
-  const busy = conversationBusy(active);
-  const canSubmit = (active.draft.trim().length > 0 || Boolean(active.reference)) && modelOptions.length > 0 && !busy && !uploading;
+  const busy = conversationBusy(active) || Boolean(active.textPending);
+  const canSubmit = active.draft.trim().length > 0 && (active.asking || modelOptions.length > 0) && !busy && !uploading;
   const creationsCount = conversationCreations(active).length;
   const activeSelectedKey = selected ? `${selected.messageId}:${selected.resultIndex}` : null;
 
@@ -257,7 +263,15 @@ export function ChatView() {
     }
   };
 
+  const requestText = async (intent: 'ask' | 'enhance') => {
+    if (!await useChatStore.getState().requestText(active.id, intent)) showNotice(ui('ui_chat_text_error'));
+  };
+
   const onSubmit = () => {
+    if (active.asking) {
+      void requestText('ask');
+      return;
+    }
     const snapshot = useChatStore.getState().previewRequest(active.id);
     if (!snapshot) {
       showNotice(modelOptions.length === 0 ? ui('ui_chat_no_model') : ui('ui_chat_send_needs_prompt'));
@@ -335,7 +349,7 @@ export function ChatView() {
   return (
     <div className="relative flex min-h-0 flex-1">
       {historyOpen && (
-        <ChatSidebar
+        <ChatSidebar onSession={startSession}
           conversations={conversations}
           activeId={active.id}
           overlay={narrowHistory}
@@ -355,7 +369,8 @@ export function ChatView() {
           {!historyOpen && (
             <Button variant="ghost" size="icon-sm" icon={Plus} aria-label={ui('ui_chat_new')} title={ui('ui_chat_new')} onClick={() => useChatStore.getState().createConversation()} />
           )}
-          <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium text-text">{active.title || ui('ui_chat_title_untitled')}</h1>
+          <span className="rounded-control bg-hover px-2 py-1 text-xs text-secondary">{active.session ? ui('ui_chat_session') : ui('ui_chat_independent')}</span>
+          <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium text-text">{active.title || (active.session ? ui('ui_chat_session_new') : ui('ui_chat_title_untitled'))}</h1>
           <button
             type="button"
             onClick={() => useCreationsPreference.getState().toggle(creationsColumn)}
@@ -390,6 +405,8 @@ export function ChatView() {
           onRemoveReference={() => applyReference(null)}
           onOpenReferencePicker={() => setPickerOpen(true)}
           onDropImages={(files) => void addFiles(files)}
+          onAskToggle={() => useChatStore.getState().toggleAsk(active.id)}
+          onEnhance={() => void requestText('enhance')}
           onSubmit={onSubmit}
           onCancel={() => { if (activeJobMessageId) void useChatStore.getState().cancelJob(active.id, activeJobMessageId); }}
           onOpenSettings={() => go('settings')}

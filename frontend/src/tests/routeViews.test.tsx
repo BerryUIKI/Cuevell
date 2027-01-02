@@ -118,7 +118,7 @@ describe('ChatView', () => {
     render(<ChatView />);
     expect(screen.getByRole('complementary', { name: 'Chat history' })).toBeTruthy();
     expect(screen.getByText('Start with an idea.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'New chat' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'New Chat' }).length).toBeGreaterThan(0);
   });
 
   it('opens a conversation from the history list', async () => {
