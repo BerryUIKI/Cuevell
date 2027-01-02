@@ -15,6 +15,7 @@ interface CreationsPanelProps {
   onClose: () => void;
   onEdit: (creation: ConversationCreation) => void;
   onUseAsReference: (creation: ConversationCreation) => void;
+  onContinue?: (creation: ConversationCreation) => void;
   onNewChatWithImage: (creation: ConversationCreation) => void;
   onDownload: (creation: ConversationCreation) => void;
   /** Overlay drawer for narrow windows (<= 1150px). */
@@ -32,7 +33,7 @@ function sourceModel(result: ChatResult): string {
  * 20px padding). Shows only the current conversation's results.
  */
 export function CreationsPanel({
-  conversation, selectedKey, onSelect, onClose, onEdit, onUseAsReference, onNewChatWithImage, onDownload, overlay,
+  conversation, selectedKey, onSelect, onClose, onEdit, onUseAsReference, onContinue, onNewChatWithImage, onDownload, overlay,
 }: CreationsPanelProps) {
   const ui = useUiText();
   const creations = conversationCreations(conversation);
@@ -124,6 +125,7 @@ export function CreationsPanel({
               </button>
               <PanelRow icon={Images} label={ui('ui_chat_creations_reference')} onClick={() => onUseAsReference(selected)} />
               <PanelRow icon={Download} label={ui('ui_chat_creations_download')} onClick={() => onDownload(selected)} />
+              {onContinue && <PanelRow icon={Plus} label={ui('ui_chat_continue')} onClick={() => onContinue(selected)} />}
               <PanelRow icon={Plus} label={ui('ui_chat_creations_new_chat')} onClick={() => onNewChatWithImage(selected)} />
             </div>
           )}

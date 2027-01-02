@@ -11,6 +11,7 @@ import { useTabStore } from '../../stores/useTabStore';
 import { go } from '../../router/router';
 import { useVisibleRefresh } from '../../api/workspace';
 import { uploadChatReference } from '../../api/chatGeneration';
+import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { ChatSidebar } from './ChatSidebar';
 import { ChatFeed } from './ChatFeed';
@@ -97,6 +98,7 @@ export function ChatView() {
 
   const [historyOpen, setHistoryOpen] = useState(!narrowHistory);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [transfer, setTransfer] = useState<{ reference: ChatReference; request: ChatRequestSnapshot } | null>(null);
   const [planReview, setPlanReview] = useState<ChatRequestSnapshot | null>(null);
   const [selected, setSelected] = useState<{ messageId: string; resultIndex: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -432,6 +434,12 @@ export function ChatView() {
               showNotice(ui('ui_chat_no_reference_action'));
             }
           }}
+          onContinue={(creation) => {
+            const reference = referenceFromResult(creation.result, creation.conversationId, 'Image ' + creation.label);
+            const request = active.messages.find(item => item.id === creation.messageId)?.job?.request;
+            if (reference && request) setTransfer({ reference, request });
+            else showNotice(ui('ui_chat_no_reference_action'));
+          }}
           onNewChatWithImage={startNewChatWithImage}
           onDownload={(creation) => void download(creation)}
           overlay={!creationsColumn}
@@ -449,6 +457,32 @@ export function ChatView() {
         />
       )}
 
+      {transfer && (
+        <Modal title={ui('ui_chat_continue')} onClose={() => setTransfer(null)}>
+          <img src={transfer.reference.previewUrl} alt={transfer.reference.name} className="h-40 w-full rounded-control object-contain" />
+          <p className="my-2 text-sm text-secondary">{transfer.request.modelLabel} · {transfer.request.ratio}</p>
+          <p className="mb-4 max-h-24 overflow-auto break-words text-sm">{transfer.request.prompt}</p>
+          <div className="flex max-h-52 flex-col gap-2 overflow-auto">
+            <Button variant="primary" onClick={() => {
+              useChatStore.getState().createConversation({
+                session: true, reference: transfer.reference, settings: { ratio: transfer.request.ratio },
+              });
+              setTransfer(null);
+              setSelected(null);
+            }}>{ui('ui_chat_session_new')}</Button>
+            {conversations.filter(item => item.session && !item.reference && !item.textPending && !conversationBusy(item)).map(item => (
+              <Button key={item.id} variant="outline" onClick={() => {
+                const store = useChatStore.getState();
+                if (item.asking) store.toggleAsk(item.id);
+                store.setReference(item.id, transfer.reference);
+                store.setActive(item.id);
+                setTransfer(null);
+                setSelected(null);
+              }}>{item.title || ui('ui_chat_session')}</Button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {planReview && (
         <PlanReviewDialog
           snapshot={planReview}

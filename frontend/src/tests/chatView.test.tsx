@@ -542,6 +542,20 @@ describe('ChatView Creations panel and result actions', () => {
     expect(screen.getByRole('button', { name: 'Remove reference Image 01' })).toBeTruthy();
   });
 
+  it('previews a selected result and opens an unsent Session without copying history', async () => {
+    await renderWithResult();
+    fireEvent.click(screen.getByRole('button', { name: /^Creations · 1$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue in Session' }));
+    const preview = screen.getByRole('dialog', { name: 'Continue in Session' });
+    expect(useChatStore.getState().conversations).toHaveLength(1);
+    fireEvent.click(within(preview).getByRole('button', { name: 'New Session' }));
+    const [thread] = useChatStore.getState().conversations;
+    expect(thread.session).toBe(true);
+    expect(thread.messages).toHaveLength(0);
+    expect(thread.reference?.assetId).toBe('asset-new');
+    expect(useChatStore.getState().pendingAutoSubmit).toBeNull();
+  });
+
   it('starts a new chat with an image as its only reference', async () => {
     await renderWithResult();
     fireEvent.click(screen.getByRole('button', { name: /^Creations · 1$/ }));
