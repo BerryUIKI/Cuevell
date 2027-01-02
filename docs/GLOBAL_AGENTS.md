@@ -1,12 +1,33 @@
-# Work and Global Agents
+# Cuevell Agent
 
-Work opens from anywhere and restores the active brief, sources, plan, decisions and deliverables. The user can revise a goal mid-run, pause, take over one step, resume in another session or terminate. Do not promise background execution while Desktop is closed.
+One task-oriented assistant opens from anywhere and restores the active brief, sources, plan, decisions and deliverables. The user can revise a goal mid-run, pause, take over one step, resume in another session or terminate. Do not promise background execution while Desktop is closed.
+
+## Target context model
+
+Share one assistant across the global panel and full-screen home. Expanding or collapsing it preserves the conversation, current task, approvals and selected sources. Switching surfaces never silently attaches the screen. Allow discussion without execution, direct Generate Image and authorized Canvas creation or editing. The assistant may use Chat generation, native model operations, library organization and document tools without requiring a sequence of workspace visits.
+
+| Context | Ownership and controls |
+| --- | --- |
+| System instructions | Settings → Agent → Instructions. User-editable defaults for responses and execution. |
+| User memory | Settings → Agent → Memory. Reusable personal preferences across authorized tasks. |
+| Project instructions | Project settings. Explicit project requirements override general preferences. |
+| Project memory | Project settings. Scope decisions, sources and approved references to the project. |
+| Conversation | Current Agent conversation. Preserve continuity across the panel and full page. |
+| Task | Current goal, user constraints, selected inputs, approvals, checkpoints and deliverables. |
+
+Instructions express constraints. Memory supplies context and never authorizes actions. Surface conflicts between explicit instructions before proceeding. Keep independent Chat requests and Session transcripts outside automatic Agent memory. Sharing a selected image grants no access to its surrounding conversation.
+
+## Memory writing
+
+Offer three policies in Settings. Manual saves only user-requested notes. Confirm first proposes a note and its scope for review. Automatic permits saving eligible preferences and approved project decisions in the permitted scope. **Confirm first is the proposed default.** A project decision must never become a global preference implicitly. Show the source and scope of each entry. Let users inspect, edit, disable, delete or revoke sharing. Revalidate pinned revisions before further use.
+
+Test all policies with the same potential preference. Verify a rejected suggestion is absent after restart, automatic project notes remain isolated, and revocation prevents the next tool call from using stale context.
 
 ## Example acceptance journey
 
-1. Ask Work to reuse project A's approved style and project B's character for a new campaign. Show source references and request missing permissions. Never infer permission from a name match.
+1. Ask Cuevell Agent to reuse project A's approved style and project B's character for a new campaign. Show source references and request missing permissions. Never infer permission from a name match.
 2. Retrieve only authorized preferences, creative memory, project notes, asset versions and task state. Support inspecting, editing, disabling and deleting memories. Keep ordinary Chat transcripts private to their thread. Revocation invalidates derived context before the next call.
-3. Show a plan with destinations, estimates and approval requirements. Work may invoke the same creative operations as Native with explicit arguments. Opening Native manually never invokes an Agent.
+3. Show a plan with destinations, estimates and approval requirements. The assistant may invoke the same creative operations as Native with explicit arguments. Opening Native manually never invokes an Agent.
 4. Save child steps with dependencies, input snapshots, run IDs, approvals and output links. Pause stops new dispatch. On revision invalidate affected pending steps and approvals. Preserve finished work.
 5. Restart after one completed step and one uncertain submission. Reconcile the latter before continuing. Show partial results, unresolved charges and blocked steps. A human takeover prevents competing dispatch.
 6. Deliver a reviewable collection with provenance, export links, elapsed time and actual or pending costs.
