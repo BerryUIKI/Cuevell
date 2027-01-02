@@ -177,7 +177,7 @@ export function ChatComposer({
             {CHAT_COUNTS.map((count) => <option key={count} value={count}>{countLabel(count, ui)}</option>)}
           </Select>
           {onEnhance && !conversation.asking && <Button type="button" size="icon-sm" variant="ghost" aria-label={ui('ui_chat_enhance')} title={ui('ui_chat_enhance')} onClick={onEnhance} disabled={busy || !conversation.draft.trim()}>✦</Button>}
-          {conversation.session && <Button type="button" variant={conversation.asking ? 'primary' : 'outline'} aria-pressed={!!conversation.asking} disabled={busy} onClick={onAskToggle}>{ui('ui_chat_ask')}</Button>}
+          {conversation.session && <Button type="button" variant={conversation.asking ? 'primary' : 'outline'} role="switch" aria-checked={!!conversation.asking} disabled={busy} onClick={onAskToggle}>{ui('ui_chat_ask')}</Button>}
           <span className="ml-auto hidden items-center gap-2 text-xs text-secondary sm:flex">
             <span>{conversation.asking ? ui('ui_chat_ask_hint') : ui('ui_chat_composer_hint')}</span>
           </span>

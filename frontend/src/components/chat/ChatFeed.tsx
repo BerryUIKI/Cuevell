@@ -36,7 +36,7 @@ export function ChatFeed({ conversation, selected, actions }: ChatFeedProps) {
               {ui('ui_chat_empty_title')}
             </h1>
             <p className="mx-auto mt-4 max-w-[430px] text-sm leading-relaxed text-secondary">
-              {ui('ui_chat_empty_hint')}
+              {ui(conversation.session ? 'ui_chat_session_hint' : 'ui_chat_empty_hint')}
             </p>
           </div>
         ) : (

@@ -121,6 +121,8 @@ export function ChatView() {
   // Hydrate local conversations once and reconcile interrupted jobs (never resubmits).
   useEffect(() => {
     useChatStore.getState().hydrate();
+    const restored = useChatStore.getState();
+    if (!restored.activeId) restored.createConversation();
     useChatStore.getState().reconcile();
     void refreshSetup();
     void fetchInstances();
