@@ -125,6 +125,8 @@ describe('ChatView layout and sidebar', () => {
     const { container } = render(<ChatView />);
     expect(screen.getByRole('complementary', { name: 'Chat history' })).toBeTruthy();
     expect(screen.getByText('Start with an idea.')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Creative brief' })).toBeTruthy();
+    expect(useChatStore.getState().conversations[0].session).toBe(false);
     // Creations starts closed and never opens by itself.
     expect(screen.queryByRole('complementary', { name: 'Creations' })).toBeNull();
     expect(container.querySelector('aside')).toBeTruthy();
@@ -634,9 +636,9 @@ it('enters Ask in a Session and clears it on New Chat', () => {
   useChatStore.getState().createConversation();
   render(<ChatView />);
   fireEvent.click(screen.getByRole('button', { name: 'New Session' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Ask' }));
   expect(useChatStore.getState().conversations[0].asking).toBe(true);
   fireEvent.click(screen.getAllByRole('button', { name: 'New Chat' })[0]);
-  expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
+  expect(screen.queryByRole('switch', { name: 'Ask' })).toBeNull();
   expect(useChatStore.getState().conversations[0].session).toBe(false);
 });
