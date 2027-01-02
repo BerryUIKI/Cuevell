@@ -26,7 +26,6 @@ const DECORATIVE = '';
 const MODES = [
   { route: 'chat', titleKey: 'ui_route_chat', descKey: 'ui_home_mode_chat', icon: MessageCircle },
   { route: 'canvas', titleKey: 'ui_route_canvas', descKey: 'ui_home_mode_canvas', icon: PanelsTopLeft },
-  { route: 'work', titleKey: 'ui_route_work', descKey: 'ui_home_mode_agent', icon: Layers },
 ] as const;
 
 const FILTER_ROWS: Array<{ value: FilterType; labelKey: string }> = [
@@ -185,7 +184,7 @@ export function HomeView() {
       </div>
 
       {/* Mode cards */}
-      <div className="mt-5 grid grid-cols-1 gap-[18px] sm:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-[18px] sm:grid-cols-2">
         {MODES.map((mode) => {
           const Icon = mode.icon;
           return (

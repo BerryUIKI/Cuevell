@@ -100,15 +100,15 @@ describe('Home workspace data', () => {
 });
 
 describe('HomeView', () => {
-  it('features Chat, Canvas and Agent while preserving the work route', async () => {
+  it('features Chat and Canvas', async () => {
     mockFetch();
     render(<HomeView />);
     await screen.findByText('Sunlit courtyard with plaster arch');
-    const entry = screen.getByRole('button', { name: 'Agent Start a task' });
+    const entry = screen.getByRole('button', { name: 'Chat Generate or edit an image' });
     const labels = Array.from(entry.parentElement!.children, (item) => item.querySelector('span.block')?.textContent);
-    expect(labels).toEqual(['Chat', 'Canvas', 'Agent']);
+    expect(labels).toEqual(['Chat', 'Canvas']);
     fireEvent.click(entry);
-    expect(getLocationSnapshot().id).toBe('work');
+    expect(getLocationSnapshot().id).toBe('chat');
   });
 
 

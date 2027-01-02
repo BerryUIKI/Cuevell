@@ -1010,7 +1010,7 @@ export const UI_ENGLISH = {
 
   "ui_home_title": "Home",
   "ui_home_customize": "Customize",
-  "ui_home_mode_chat": "Create in conversation",
+  "ui_home_mode_chat": "Generate or edit an image",
   "ui_home_mode_native": "Control every setting",
   "ui_home_mode_agent": "Start a task",
   "ui_home_mode_canvas": "Arrange and refine",
