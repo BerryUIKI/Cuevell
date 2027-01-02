@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.agent_image_review import ImageReview, review_image
+from app.core.agent_vision import Critique, critique, vision_ready
 from app.core.agent_quality import evaluate
 from app.core.agent_planner import Mode, ToolCall, propose
 from app.core.creative_tasks import CreativeQueueFull, creative_tasks
@@ -35,6 +36,7 @@ class Brief(BaseModel):
     goal: Text
     planner: Mode = "brief"
     background: bool = False
+    vision: bool = False
     corrections: int = Field(default=0, ge=0, le=3)
     notes: list[Pin] = Field(default_factory=list, max_length=8)
     model: Key | None = None
@@ -50,6 +52,8 @@ class Output(BaseModel):
     run_id: str | None = None
     asset_id: str | None = None
     inspection: ImageReview | None = None
+    visual: Critique | None = None
+    visual_unavailable: bool = False
     status: str = "completed"
 
 
@@ -122,6 +126,8 @@ async def history(project_id: str | None = None) -> list[Plan]:
 
 async def validate(brief: Brief) -> list[str]:
     await memory.require_project(brief.project_id)
+    if brief.vision and not brief.model:
+        raise HTTPException(422, "Visual review requires a local image step")
     if brief.model and any(part in brief.model for part in ("/", "\\", "..", ":")):
         raise HTTPException(422, "Select a local checkpoint filename")
     return await memory.context(brief.project_id, brief.notes)
@@ -219,9 +225,23 @@ async def reconcile(plan: Plan) -> Plan:
     output.status = task.status
     output.asset_id = task.outputs.get("asset_id")
     if task.status in ("cached", "succeeded") and output.asset_id:
-        if plan.brief.corrections:
+        if plan.brief.corrections or plan.brief.vision:
             output.inspection = await review_image(output.asset_id, plan.brief.project_id, plan.brief.ratio)
             if output.inspection.findings:
+                plan.pending = plan.status = "attention"
+                return await save(plan)
+        if plan.brief.vision:
+            brief = plan.brief
+            prompt = next((c.items[0] for c in plan.calls if c.tool == "prompt"), brief.goal)
+            try:
+                await validate(brief)
+                report = await critique(output.asset_id, brief.project_id, brief.goal, prompt)
+                await validate(brief)
+            except HTTPException:
+                report = None
+            output.visual = report
+            output.visual_unavailable = report is None
+            if report is None or not report.passed:
                 plan.pending = plan.status = "attention"
                 return await save(plan)
         advance_image(plan)
@@ -267,6 +287,11 @@ async def refine(plan: Plan) -> Plan:
         plan.calls = change.calls
     plan.rounds.append(record)
     return await save(plan)
+
+
+@router.get("/vision-ready")
+async def vision_capability() -> bool:
+    return await vision_ready()
 
 
 @router.get("/{task_id}")
