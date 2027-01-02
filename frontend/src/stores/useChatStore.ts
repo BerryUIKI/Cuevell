@@ -7,6 +7,8 @@
  * results stay in the backend task/asset history and are referenced by the
  * owning conversation only.
  */
+import { fetchWithSession } from '../api/session';
+import { generationPrompt, sessionContext } from '../chat/session';
 import { create } from 'zustand';
 import {
   ChatApiError,
@@ -88,12 +90,15 @@ interface ChatState {
   /** Load persisted conversations (idempotent). */
   hydrate: () => void;
   createConversation: (init?: {
+    session?: boolean;
     title?: string;
     draft?: string;
     settings?: Partial<ChatComposerSettings>;
     reference?: ChatReference | null;
     autoSubmit?: boolean;
   }) => string;
+  toggleAsk: (id: string) => void;
+  requestText: (id: string, intent: 'ask' | 'enhance') => Promise<boolean>;
   setActive: (id: string | null) => void;
   renameConversation: (id: string, title: string) => void;
   deleteConversation: (id: string) => void;
@@ -128,7 +133,7 @@ function sources() {
 
 /** Whether any assistant job in this conversation is still running. */
 export function conversationBusy(conversation: ChatConversation): boolean {
-  return conversation.messages.some((message) => message.job && jobIsActive(message.job));
+  return Boolean(conversation.textPending) || conversation.messages.some((message) => message.job && jobIsActive(message.job));
 }
 
 function buildSnapshot(conversation: ChatConversation, action: ChatAction): { snapshot: ChatRequestSnapshot; option: ChatModelOption } | { failure: 'unavailable' | 'model-mismatch' | 'unsupported-ratio' } {
@@ -137,7 +142,7 @@ function buildSnapshot(conversation: ChatConversation, action: ChatAction): { sn
   const option = effectiveChatModel(conversation.settings.model, options);
   if (!option) return { failure: 'model-mismatch' };
   if (!isChatRatio(conversation.settings.ratio)) return { failure: 'unsupported-ratio' };
-  const prompt = conversation.draft.trim();
+  const prompt = generationPrompt(conversation);
   const reference = action === 'img2img' ? conversation.reference : null;
   return {
     option,
@@ -319,7 +324,7 @@ function startFromSnapshot(conversationId: string, snapshot: ChatRequestSnapshot
   const userMessage: ChatMessage = {
     id: newId('user'),
     role: 'user',
-    content: snapshot.prompt,
+    content: conversation.draft.trim() || snapshot.prompt,
     createdAt: now,
     references,
   };
@@ -361,6 +366,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const now = nowIso();
     const conversation: ChatConversation = {
       id,
+      session: init.session === true,
       title: init.title ?? '',
       createdAt: now,
       updatedAt: now,
@@ -376,6 +382,50 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }));
     persist(get());
     return id;
+  },
+
+  toggleAsk: (id) => set(state => ({
+    conversations: withConversation(state.conversations, id, thread =>
+      thread.session && !conversationBusy(thread) ? { ...thread, asking: !thread.asking } : thread),
+  })),
+
+  requestText: async (id, intent) => {
+    const thread = historyFor(id);
+    if (!thread || conversationBusy(thread) || !thread.draft.trim()) return false;
+    if (intent === 'ask' && (!thread.session || !thread.asking)) return false;
+    const update = (change: (value: ChatConversation) => ChatConversation) =>
+      set(state => ({ conversations: withConversation(state.conversations, id, change) }));
+    update(value => ({ ...value, textPending: true }));
+    const prompt = thread.draft.trim();
+    try {
+      const response = await fetchWithSession('/api/v1/creative/session-text', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ intent, prompt, context: sessionContext(thread) }),
+      });
+      if (!response.ok) return false;
+      const data: unknown = await response.json();
+      if (!data || typeof data !== 'object' || !('text' in data) || typeof data.text !== 'string') return false;
+      const text = data.text.trim();
+      if (!text) return false;
+      const now = nowIso();
+      update(value => {
+        const unchanged = value.draft === thread.draft;
+        if (intent === 'enhance') return unchanged ? { ...value, draft: text } : value;
+        return {
+          ...value, title: value.title || titleFromPrompt(prompt), updatedAt: now,
+          draft: unchanged ? '' : value.draft,
+          messages: [...value.messages,
+            { id: newId('user'), role: 'user', content: prompt, createdAt: now },
+            { id: newId('assistant'), role: 'assistant', content: text, createdAt: now }],
+        };
+      });
+      persist(get());
+      return true;
+    } catch {
+      return false;
+    } finally {
+      update(value => ({ ...value, textPending: false }));
+    }
   },
 
   setActive: (id) => {
@@ -487,7 +537,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   previewRequest: (conversationId) => {
     const conversation = historyFor(conversationId);
-    if (!conversation || !conversation.draft.trim()) return null;
+    if (!conversation || conversation.asking || !conversation.draft.trim()) return null;
     const action: ChatAction = conversation.reference ? 'img2img' : 'txt2img';
     const built = buildSnapshot(conversation, action);
     return 'snapshot' in built ? built.snapshot : null;
@@ -495,7 +545,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   submitPrompt: (conversationId) => {
     const conversation = historyFor(conversationId);
-    if (!conversation) return false;
+    if (!conversation || conversation.asking) return false;
     if (conversationBusy(conversation)) return false;
     const prompt = conversation.draft.trim();
     if (!prompt) return false;
