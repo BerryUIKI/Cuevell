@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { type Note, type Plan, resolveNotes } from '../../api/agentWorkspace';
+import { VisualReport } from './VisualReport';
 import { AgentImage } from './AgentImage';
 import { useUiText } from '../../i18n/useUiText';
 import { Button } from '../ui/Button';
@@ -64,6 +65,7 @@ export function TaskCard({ plan, notes, revise, act, stalled }: Props) {
           </div>)}
         </section>
       )}
+      {brief.vision && !closed && <p className="text-xs text-secondary">{ui('av_scope')}</p>}
       {review && !!cursor && brief.model && <div className="space-y-2 rounded-control bg-bg p-4">
         <h3 className="font-semibold">{ui('aw_render_input')}</h3>
         <pre className="whitespace-pre-wrap break-words font-sans">
@@ -88,7 +90,9 @@ export function TaskCard({ plan, notes, revise, act, stalled }: Props) {
                 href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(output.text)}>{ui('aw_download')}</a>
               <DocumentActions title={ui(`aw_${output.step}`)} text={output.text} prompt={output.step === 'prompt'} />
             </>}
-            {output.inspection && <p className="text-sm">{output.inspection.findings.join(' ') || ui('aw_passed')}</p>}
+            {output.inspection && <p className="text-sm">{output.inspection.findings.join(' ') || ui('av_technical')}</p>}
+            {output.visual && <VisualReport report={output.visual} />}
+            {output.visual_unavailable && <p role="status">{ui('av_unavailable')}</p>}
             {output.asset_id && <AgentImage key={output.asset_id} id={output.asset_id} project={brief.project_id} />}
           </section>
         );

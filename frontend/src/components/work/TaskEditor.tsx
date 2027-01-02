@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { resolveNotes, type Brief, type Note, type Planner } from '../../api/agentWorkspace';
+import { request, workspace, resolveNotes, type Brief, type Note, type Planner } from '../../api/agentWorkspace';
 import { useUiText } from '../../i18n/useUiText';
 import { localModelAvailable, localModelFilename, useCreationSetupStore } from '../../stores/useCreationSetupStore';
 import { Button } from '../ui/Button';
@@ -17,6 +17,16 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
   const [brief, setBrief] = useState(initial);
   const models = useCreationSetupStore((state) => state.models);
   const names = [...new Set(models.filter((m) => m.is_ready && localModelAvailable(m, 'comfyui')).map(localModelFilename))];
+  const [visionState, setVisionState] = useState<'idle' | 'checking' | 'ready' | 'unavailable'>('idle');
+  async function probeVision() {
+    setVisionState('checking');
+    try {
+      const ready = await request<boolean>(workspace + 'tasks/vision-ready');
+      setVisionState(ready === true ? 'ready' : 'unavailable');
+    } catch {
+      setVisionState('unavailable');
+    }
+  }
   const stale = !resolveNotes(brief.notes, notes);
   return (
     <section className="space-y-4 rounded-card border border-line bg-panel p-5 text-sm">
@@ -46,7 +56,7 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
       <p className="text-secondary">{ui('aw_policy')}</p>
       <div className="flex flex-wrap gap-2">
         <Select aria-label={ui('aw_model')} value={brief.model ?? ''}
-          onChange={(e) => setBrief({ ...brief, model: e.target.value || null })}>
+          onChange={(e) => setBrief({ ...brief, model: e.target.value || null, vision: Boolean(e.target.value && brief.vision) })}>
           <option value="">{ui('aw_brief_only')}</option>
           {brief.model && !names.includes(brief.model) && <option disabled>{brief.model}</option>}
           {names.map((name) => <option key={name}>{name}</option>)}
@@ -62,6 +72,22 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
           </Select>
         </>}
       </div>
+      {brief.model && <section className="space-y-2 rounded-control bg-bg p-3">
+        <label className="flex items-center gap-2 font-medium">
+          <input type="checkbox" checked={brief.vision ?? false}
+            onChange={(e) => {
+              setBrief({ ...brief, vision: e.target.checked });
+              if (e.target.checked) void probeVision();
+            }} />
+          {ui('av_title')}
+        </label>
+        <p className="text-xs text-secondary">{ui('av_scope')}</p>
+        {brief.vision && <>
+          <p role="status" className="text-sm">{ui(`av_${visionState}`)}</p>
+          {visionState !== 'checking' && <Button size="sm" variant="outline"
+            onClick={() => void probeVision()}>{ui('av_check')}</Button>}
+        </>}
+      </section>}
       {stale && <Button onClick={() => setBrief({ ...brief, notes: [] })}>{ui('aw_reset_notes')}</Button>}
       {notes.filter((n) => n.enabled).map(({ id, revision, body }) => {
         const checked = brief.notes.some((p) => p.id === id && p.revision === revision);
@@ -73,7 +99,7 @@ export function TaskEditor({ initial, notes, save, cancel }: Props) {
         </label>;
       })}
       <div className="flex gap-2">
-        <Button variant="primary" disabled={stale || !brief.goal.trim() || Boolean(brief.model && !names.includes(brief.model))}
+        <Button variant="primary" disabled={stale || (brief.vision && visionState === 'checking') || !brief.goal.trim() || Boolean(brief.model && !names.includes(brief.model))}
           onClick={() => save(brief)}>{ui('aw_review_plan')}</Button>
         <Button variant="ghost" onClick={cancel}>{ui('ui_cancel')}</Button>
       </div>
