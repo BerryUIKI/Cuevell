@@ -59,6 +59,8 @@ export function NavRail() {
 
       <div className={cn('mt-auto flex', isCollapsed ? 'justify-center' : 'w-full')}>
         <ul className={cn('flex flex-col gap-1.5', isCollapsed ? 'items-center' : 'w-full')}>
+          {renderItem('work')}
+          {renderItem('native')}
           {renderItem('models')}
           {renderItem('settings')}
         </ul>

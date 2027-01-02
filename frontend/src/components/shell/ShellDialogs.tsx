@@ -28,6 +28,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
   const normalized = query.trim().toLowerCase();
   const match = (text: string) => text.toLowerCase().includes(normalized);
 
+  if (normalized) places.push('work', 'native');
   const placeMatches = places.filter((route) => match(ui(ROUTE_META[route].labelKey as Parameters<typeof ui>[0])));
   const projectMatches = recentProjects(projectList, tasks, new Set()).filter((project) => match(project.title));
   const recentMatches = recentTasks(tasks, projectList, new Set()).filter((item) => match(item.title)).slice(0, 6);
@@ -251,7 +252,7 @@ export function NewTabDialog({ onClose }: { onClose: () => void }) {
   const ui = useUiText();
   const openTab = useTabStore((state) => state.openTab);
   const projectStoreProjects = useProjectStore((state) => state.projects);
-  const routes: RouteId[] = ['chat', 'native', 'canvas', 'work', 'media', 'templates', 'assets'];
+  const routes: RouteId[] = ['chat', 'canvas', 'media', 'templates', 'assets'];
   const choose = (route: RouteId) => {
     openTab(route);
     onClose();

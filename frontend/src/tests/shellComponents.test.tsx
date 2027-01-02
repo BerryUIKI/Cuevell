@@ -57,7 +57,7 @@ describe('NavRail', () => {
     const expected = PRIMARY_RAIL.filter((entry): entry is Exclude<typeof entry, 'divider'> => entry !== 'divider')
       .map((id) => UI_ENGLISH[ROUTE_META[id].labelKey as keyof typeof UI_ENGLISH]);
     expect(labels.slice(0, expected.length)).toEqual(expected);
-    expect(labels.slice(expected.length)).toEqual(['Models', 'Settings']);
+    expect(labels.slice(expected.length)).toEqual(['Agent', 'Native', 'Models', 'Settings']);
     expect(labels[0]).toBe('Home');
     expect(nav.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('Home');
 
@@ -158,9 +158,9 @@ describe('Shell dialogs', () => {
   it('NewTabDialog opens a tab for a chosen destination', () => {
     const onClose = vi.fn();
     render(<NewTabDialog onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Native' }));
-    expect(useTabStore.getState().tabs.map((tab) => tab.route)).toEqual(['native']);
-    expect(getLocationSnapshot().id).toBe('native');
+    fireEvent.click(screen.getByRole('button', { name: 'Canvas' }));
+    expect(useTabStore.getState().tabs.map((tab) => tab.route)).toEqual(['canvas']);
+    expect(getLocationSnapshot().id).toBe('canvas');
   });
 });
 

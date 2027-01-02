@@ -44,7 +44,7 @@ export const ROUTE_IDS: RouteId[] = [
 
 /** Primary navigation, in rail order (matches the Home study). */
 export const PRIMARY_RAIL: Array<RouteId | 'divider'> = [
-  'home', 'chat', 'native', 'canvas', 'work',
+  'home', 'chat', 'canvas',
   'divider',
   'media', 'assets', 'templates', 'project',
 ];

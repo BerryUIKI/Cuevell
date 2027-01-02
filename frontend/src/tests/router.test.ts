@@ -42,7 +42,7 @@ describe('Cuevell hash routes', () => {
 
   it('lists primary destinations in study rail order, with divider before the library', () => {
     expect(PRIMARY_RAIL).toEqual([
-      'home', 'chat', 'native', 'canvas', 'work', 'divider', 'media', 'assets', 'templates', 'project',
+      'home', 'chat', 'canvas', 'divider', 'media', 'assets', 'templates', 'project',
     ]);
     expect(isPrimaryRoute('home')).toBe(true);
     expect(isPrimaryRoute('settings')).toBe(false);
