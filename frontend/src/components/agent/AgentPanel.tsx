@@ -275,19 +275,19 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
     <div
       className={
         inline
-          ? 'flex w-full h-full flex-col bg-slate-900 text-slate-100 overflow-hidden'
-          : 'fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-slate-900 border-l border-slate-800 shadow-2xl text-slate-100'
+          ? 'flex w-full h-full flex-col bg-panel text-text overflow-hidden'
+          : 'fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-panel border-l border-line shadow-2xl text-text'
       }
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/60">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-line bg-bg">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+          <div className="flex h-8 w-8 items-center justify-center rounded-control bg-nav-active text-focus border border-line">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-100">{ui("ui_creative_assistant")}</h2>
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
+            <h2 className="text-sm font-semibold text-text">{ui("ui_creative_assistant")}</h2>
+            <div className="flex items-center gap-1.5 text-xs text-secondary">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>{ui("ui_human_in_the_loop_active")}</span>
             </div>
@@ -298,7 +298,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
             onClick={onResize}
             aria-label={ui(expanded ? "ui_agent_dock" : "ui_agent_expand")}
             title={ui(expanded ? "ui_agent_dock" : "ui_agent_expand")}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+            className="rounded-control p-1.5 text-secondary hover:bg-hover hover:text-text transition-colors"
           >
             {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>}
@@ -306,7 +306,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
             onClick={onClose}
             aria-label={ui("ui_close_assistant")}
             title={ui("ui_close_assistant")}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+            className="rounded-control p-1.5 text-secondary hover:bg-hover hover:text-text transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -315,16 +315,16 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
       {/* Selected canvas context indicator */}
       {selectedAssetId && (
-        <div className="flex items-center justify-between bg-indigo-950/40 border-b border-indigo-900/40 px-4 py-1.5 text-xs text-indigo-300">
+        <div className="flex items-center justify-between bg-nav-active border-b border-line px-4 py-1.5 text-xs text-focus">
           <div className="flex items-center gap-1.5 truncate">
-            <ImageIcon className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+            <ImageIcon className="h-3.5 w-3.5 text-focus shrink-0" />
             <span className="truncate">{ui("ui_context_active_canvas_asset_selected")}</span>
           </div>
         </div>
       )}
 
       {/* Message History */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-contain">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -333,38 +333,38 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
             <div
               className={`max-w-[90%] rounded-xl px-3.5 py-2.5 text-sm ${
                 msg.role === 'user'
-                  ? 'bg-indigo-600 text-white rounded-br-none shadow-md'
-                  : 'bg-slate-800 text-slate-200 rounded-bl-none border border-slate-700/60'
+                  ? 'bg-nav-active text-text rounded-br-none'
+                  : 'bg-hover text-text rounded-bl-none border border-line'
               }`}
             >
-              <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
+              <div className="whitespace-pre-wrap break-words leading-relaxed">{msg.content}</div>
 
               {/* A weaker reply must say so instead of reading as model reasoning */}
               <AgentPanelNotice message={msg} />
 
               {/* Structured Transparent Proposal Card */}
               {msg.proposal && (
-                <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/80 p-3 text-xs text-slate-300 space-y-2.5">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <span className="font-semibold text-slate-100 flex items-center gap-1.5">
-                      <Zap className="h-3.5 w-3.5 text-indigo-400" />
+                <div className="mt-3 rounded-control border border-line bg-panel p-3 text-xs text-text space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-line pb-2">
+                    <span className="font-semibold text-text flex items-center gap-1.5">
+                      <Zap className="h-3.5 w-3.5 text-focus" />
                       {msg.proposal.title}
                     </span>
-                    <span className="rounded bg-indigo-900/60 border border-indigo-700/60 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300 uppercase">
+                    <span className="rounded bg-nav-active border border-line px-1.5 py-0.5 text-[10px] font-medium text-focus uppercase">
                       {msg.proposal.intent}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-slate-400">
+                  <div className="grid grid-cols-2 gap-2 text-secondary">
                     <div>
-                      <span className="text-slate-500 block text-[10px]">{ui("ui_engine")}</span>
-                      <span className="text-slate-200 font-mono text-[11px] truncate block">
+                      <span className="text-secondary block text-[10px]">{ui("ui_engine")}</span>
+                      <span className="text-text font-mono text-[11px] truncate block">
                         {msg.proposal.target_engine}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block text-[10px]">{ui("ui_model_2")}</span>
-                      <span className="text-slate-200 font-mono text-[11px] truncate block">
+                      <span className="text-secondary block text-[10px]">{ui("ui_model_2")}</span>
+                      <span className="text-text font-mono text-[11px] truncate block">
                         {msg.proposal.model}
                       </span>
                     </div>
@@ -372,16 +372,16 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
                   {/* Multi-step pipeline if compound */}
                   {msg.proposal.chain_steps.length > 1 && (
-                    <div className="rounded bg-slate-950/60 p-2 border border-slate-800 space-y-1">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                    <div className="rounded bg-bg p-2 border border-line space-y-1">
+                      <span className="text-[10px] font-semibold text-secondary uppercase tracking-wider block">
                         {ui("ui_execution_pipeline")}{msg.proposal.chain_steps.length} {ui("ui_steps")}</span>
                       {msg.proposal.chain_steps.map((st) => (
-                        <div key={st.step_number} className="flex items-center gap-1.5 text-slate-300 text-[11px]">
-                          <span className="h-4 w-4 rounded-full bg-slate-800 text-[9px] flex items-center justify-center font-bold text-indigo-400">
+                        <div key={st.step_number} className="flex items-center gap-1.5 text-text text-[11px]">
+                          <span className="h-4 w-4 rounded-full bg-hover text-[9px] flex items-center justify-center font-bold text-focus">
                             {st.step_number}
                           </span>
-                          <span className="font-medium text-indigo-300">{st.action}</span>
-                          <span className="text-slate-500">- {st.description}</span>
+                          <span className="font-medium text-focus">{st.action}</span>
+                          <span className="text-secondary">- {st.description}</span>
                         </div>
                       ))}
                     </div>
@@ -389,13 +389,13 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
                   {/* Bounded ComfyUI Reviewable Graph */}
                   {msg.proposal.workflow_graph && (
-                    <div className="rounded bg-slate-950/70 p-2.5 border border-slate-800 space-y-2">
+                    <div className="rounded bg-bg p-2.5 border border-line space-y-2">
                       <div
                         onClick={() => toggleGraphExpanded(msg.proposal!.id)}
                         className="flex items-center justify-between cursor-pointer select-none"
                       >
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
-                          <Layers className="h-3.5 w-3.5 text-indigo-400" />
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text">
+                          <Layers className="h-3.5 w-3.5 text-focus" />
                           <span>{ui("ui_comfyui_execution_dag")}{msg.proposal.workflow_graph.node_count} {ui("ui_nodes_2")}{msg.proposal.workflow_graph.stages.length} {ui("ui_stages")}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -407,31 +407,31 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                               <AlertTriangle className="h-3 w-3" /> {ui("ui_issues")}</span>
                           )}
                           {expandedGraphs[msg.proposal.id] ? (
-                            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                            <ChevronDown className="h-3.5 w-3.5 text-secondary" />
                           ) : (
-                            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                            <ChevronRight className="h-3.5 w-3.5 text-secondary" />
                           )}
                         </div>
                       </div>
 
                       {/* Notice keeping raw ComfyUI handles off creative canvas */}
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[10px] text-secondary">
                         {ui("ui_encapsulated_dag_internal_clip_latent_vae_wiring_stays")}</p>
 
                       {expandedGraphs[msg.proposal.id] && (
-                        <div className="mt-2 space-y-2 pt-2 border-t border-slate-800/80">
+                        <div className="mt-2 space-y-2 pt-2 border-t border-line">
                           <div className="space-y-1">
-                            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                            <span className="text-[10px] font-semibold text-secondary uppercase tracking-wider block">
                               {ui("ui_execution_stages")}</span>
                             {msg.proposal.workflow_graph.stages.map((st) => (
-                              <div key={st.stage_number} className="flex items-start gap-1.5 text-[11px] text-slate-300">
-                                <span className="h-4 w-4 rounded-full bg-slate-800 text-[9px] flex items-center justify-center font-bold text-indigo-400 shrink-0 mt-0.5">
+                              <div key={st.stage_number} className="flex items-start gap-1.5 text-[11px] text-text">
+                                <span className="h-4 w-4 rounded-full bg-hover text-[9px] flex items-center justify-center font-bold text-focus shrink-0 mt-0.5">
                                   {st.stage_number}
                                 </span>
                                 <div>
-                                  <span className="font-medium text-slate-200">{st.name}</span>
-                                  <span className="text-slate-500 font-mono text-[10px] ml-1">({st.node_type})</span>
-                                  <p className="text-[10px] text-slate-400">{st.description}</p>
+                                  <span className="font-medium text-text">{st.name}</span>
+                                  <span className="text-secondary font-mono text-[10px] ml-1">({st.node_type})</span>
+                                  <p className="text-[10px] text-secondary">{st.description}</p>
                                 </div>
                               </div>
                             ))}
@@ -439,7 +439,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
 
                           {/* Required Models Checklist */}
                           <div className="space-y-1 pt-1">
-                            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                            <span className="text-[10px] font-semibold text-secondary uppercase tracking-wider block">
                               {ui("ui_required_models")}</span>
                             <div className="flex flex-wrap gap-1">
                               {msg.proposal.workflow_graph.required_models.map((m) => {
@@ -450,7 +450,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                                     className={`rounded px-1.5 py-0.5 text-[10px] font-mono border ${
                                       isMissing
                                         ? 'bg-rose-950/40 border-rose-800/60 text-rose-300'
-                                        : 'bg-slate-900 border-slate-800 text-slate-300'
+                                        : 'bg-panel border-line text-text'
                                     }`}
                                   >
                                     {m} {isMissing ? ui("ui_missing") : ''}
@@ -494,7 +494,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                     <button
                       onClick={() => handleApproveAndRun(msg.proposal!)}
                       disabled={executingProposalId === msg.proposal.id || Boolean(msg.proposal.workflow_graph && !msg.proposal.workflow_graph.is_valid)}
-                      className="w-full flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 px-3 py-1.5 text-xs font-semibold text-white transition-colors shadow-sm"
+                      className="w-full flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:bg-hover disabled:text-secondary px-3 py-1.5 text-xs font-semibold text-white transition-colors shadow-sm"
                     >
                       {executingProposalId === msg.proposal.id ? (
                         <>
@@ -513,21 +513,21 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                 </div>
               )}
             </div>
-            <span className="mt-1 text-[10px] text-slate-500 px-1">
+            <span className="mt-1 text-[10px] text-secondary px-1">
               {formatDateTime(msg.created_at, true)}
             </span>
           </div>
         ))}
 
         {isLoading && (
-          <div className="flex items-center gap-2 text-xs text-indigo-400 bg-slate-800/60 rounded-lg p-2.5 w-fit border border-slate-700/50">
+          <div className="flex items-center gap-2 text-xs text-focus bg-hover rounded-control p-2.5 w-fit border border-line">
             <RefreshCw className="h-3.5 w-3.5 animate-spin" />
             <span>{ui("ui_formulating_transparent_action_plan")}</span>
           </div>
         )}
 
         {executionError && (
-          <div className="flex items-center gap-2 text-xs text-red-400 bg-red-950/40 rounded-lg p-2.5 border border-red-800/50">
+          <div className="flex items-center gap-2 text-xs text-red-400 bg-red-950/40 rounded-control p-2.5 border border-red-800/50">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{executionError}</span>
           </div>
@@ -537,14 +537,14 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
       </div>
 
       {/* Quick Prompts */}
-      <div className="px-4 py-2 border-t border-slate-800/60 bg-slate-950/30">
+      <div className="px-4 py-2 border-t border-line bg-bg">
         <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           {quickPrompts.map((qp, idx) => (
             <button
               key={idx}
               onClick={() => handleSendMessage(qp)}
               disabled={isLoading}
-              className="whitespace-nowrap rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700/60 px-2.5 py-1 text-[11px] text-slate-300 transition-colors"
+              className="whitespace-nowrap rounded-full bg-hover hover:bg-nav-active border border-line px-2.5 py-1 text-[11px] text-text transition-colors"
             >
               {qp}
             </button>
@@ -553,7 +553,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
       </div>
 
       {/* Input Box */}
-      <div className="p-3 border-t border-slate-800 bg-slate-950/80">
+      <div className="p-3 border-t border-line bg-bg">
         <div className="mb-2 flex flex-wrap gap-2">
           <button type="button" disabled={isLoading || !inputText.trim()} onClick={generateImage}
             className="rounded-control border border-line px-3 py-1.5 text-xs hover:bg-hover disabled:opacity-50">
@@ -579,13 +579,13 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ isOpen, onClose, inline 
                 : ui("ui_describe_what_you_want_to_create")
             }
             disabled={isLoading}
-            className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+            className="min-w-0 flex-1 rounded-control bg-hover border border-line px-3 py-2 text-sm text-text placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-focus disabled:opacity-50"
           />
           <button
             type="submit"
             aria-label={ui("ui_send_message")}
             disabled={!inputText.trim() || isLoading}
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 text-white transition-colors shrink-0"
+            className="flex h-9 w-9 items-center justify-center rounded-control bg-text text-panel hover:opacity-90 disabled:opacity-40 transition-colors shrink-0"
           >
             <Send className="h-4 w-4" />
           </button>
