@@ -14,3 +14,18 @@ Work opens from anywhere and restores the active brief, sources, plan, decisions
 ## Independent controls
 
 Low-risk reads may run automatically. Record medium-risk reversible edits. Confirm destructive changes, publication and other high-risk actions individually. Scope approval to the exact action and target. Apply the [budget policy](AGENT_BUDGET.md) separately to every paid Agent operation, including Chat assistance.
+
+## Desktop background checks and notifications
+
+New tasks default to background checks. Turn off **Continue approved checks** before saving to keep the previous foreground behavior. The local backend resumes opted-in checks after startup, including tasks for other projects. It never grants a new render approval. Closing the backend suspends processing. Missing run records and uncertain outcomes require reconciliation, never automatic resubmission.
+
+Open a project to see its pending completion and decision notices. **View task** opens that revision's task at its current state. Dismissing a notice does not stop the task. If the host supports browser notifications, enable them from **Agent tasks**. When the window is hidden, system alerts contain a status only. In-app notices remain available without system permission.
+
+## Optional visual review
+
+1. Use a compatible local llama-server build and a vision model in the managed engine's `models/llm/` directory. Pair the weights with their matching projector, for example `studio.gguf` and `studio.mmproj.gguf`. Restart the managed model after placing the files. No model is downloaded by the review feature.
+2. Select a local image checkpoint in the task editor. Enable **Review visual intent locally** and check that the running server reports vision support. This setting is independent of document correction limits.
+3. Review the prompt and approve each render. Technical checks run first. If they pass, the managed local model receives a preview of up to 1024 pixels on the longest side, the goal and the planned prompt. The reviewer receives no separate memory notes or account credentials.
+4. Inspect the subject, composition and style evidence. Unavailable evaluation, ambiguous subjects, mismatches and uncertain judgments require a human decision. Suggestions are advisory. Preparing another render returns to the approval gate.
+
+A pass reflects a model judgment, not a guarantee of artistic quality. Validate the intended model and projector together on the target device before relying on this feature.

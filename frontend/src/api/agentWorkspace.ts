@@ -13,12 +13,23 @@ export interface Brief {
   planner?: Planner;
   corrections?: number;
   background?: boolean;
+  vision?: boolean;
   project_id: string | null;
   goal: string;
   model: string | null;
   images: number;
   ratio: string;
   notes: Pin[];
+}
+export interface Observation {
+  verdict: 'match' | 'mismatch' | 'unclear' | 'unspecified';
+  evidence: string;
+}
+export interface Critique {
+  subject: Observation;
+  composition: Observation;
+  style: Observation;
+  suggestion?: string | null;
 }
 export interface Plan extends Pin {
   brief: Brief;
@@ -31,6 +42,8 @@ export interface Plan extends Pin {
   updated_at: string;
   created_at: string;
   outputs: Array<{ step: Tool | 'brief' | 'image' | 'manual'; revision: number; status: string; text: string | null;
+    visual?: Critique | null;
+    visual_unavailable?: boolean;
     inspection?: { readable: boolean; findings: string[] } | null;
     asset_id: string | null; run_id: string | null }>;
 }
