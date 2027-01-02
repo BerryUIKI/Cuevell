@@ -1,5 +1,7 @@
 # Desktop Chat Creation · Phase 2 — architecture and delivery plan
 
+> Historical snapshot. For current navigation, context and consent use the [Desktop interaction contract](DESKTOP_INFORMATION_ARCHITECTURE.md) and [PRD](PRD.md).
+
 Date: 2026-12-31. Status: implementation plan, updated as work lands.
 Scope: assignment *Desktop Phase 2 — Chat Creation*. Design reference:
 `BerryUIKI/Cuevell-Brand-Identity` branch `design/native-generation`,
